@@ -1,4 +1,4 @@
--- RenVersal 5.13 main script (the loader plays the intro first)
+-- RenVersal 5.14 main script (the loader plays the intro first)
 local __rvCrash = {}
 do
 	-- the logo ships inside the script, so it shows at once with no web load
@@ -54,6 +54,7 @@ local __rvOk,__rvErr=xpcall(function(...)
 5.11 intro no longer blurs the song cover
  5.12 intro no longer turns black; download text follows the Roblox language; lists off by default; ring parts no fall; ;scare walk; ;forcethirdperson; Scan game anim
  5.13 Nora R6 reanimate button; intro loader and script now come from renersa/ad
+ 5.14 own R6 Reanim panel replaces the Nora button
  5.04 stronger mouse unlock and third person; player list for tp; fixed commands; live 3D profile
  5.03 intro plays as frames from one file
  5.02 Animation tab with game animation finder; intro video is one file
@@ -721,7 +722,7 @@ __rvT7_1.ContentProvider = game:GetService("ContentProvider")
 
 -- ===== CONFIG =====
 local CONFIG = {
-	VERSION = "5.13",
+	VERSION = "5.14",
 	KLIPY_PROXY = "", -- Worker address for GIF search (key stays on the server). Empty = CHAT_URL, then the built in key
 	CHAT_URL = "", -- your Cloudflare Worker (rv_chat_worker.js); Global messages are filtered there when set
 	VIDEO_SERVER = "", -- address of your rv_video_server.py, for mp4 links in chat
@@ -59771,8 +59772,8 @@ function __rvT1_1.buildUI()
 				runExt(__rvT1_4.extA,"Survivor Emote Tool","https://scriptblox.com/raw/Universal-Script-FE-R6-Best-Survivor-Emote-Tool-233267")
 				runExt(__rvT1_4.extB,"Tenna Emote Tool","https://scriptblox.com/raw/Universal-Script-FE-R6-Tenna-Emote-Tool-231336")
 				local rNora=mkRow(sfE,nE,30)
-				__rvT1_4.extC=btn(rNora,0,1,"Nora Reanimate (R6, third party)")
-				runExt(__rvT1_4.extC,"Nora Reanimate","https://zynixscripts.net/raw/nora-reanimate-gui")
+				__rvT1_4.extC=btn(rNora,0,1,"R6 Reanim panel")
+				runExt(__rvT1_4.extC,"R6 Reanim","https://raw.githubusercontent.com/renersa/ad/main/rv_reanim.lua")
 				__rvT1_4.secDef = { head(sfE, nE, "ROBLOX DEFAULT EMOTES") }
 				local defF = mk("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = nE() }, sfE)
 				mk("UIGridLayout", { CellSize = UDim2.new(0.25, -4, 0, 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, defF)
