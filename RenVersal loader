@@ -1,1 +1,495 @@
-loadstring(game:HttpGet("https://renpocket.vercel.app/INC3tm.lua"))()
+-- RenVersal loader: video intro first, then the script
+-- the script is fetched while the film plays, so it starts right after
+local rvMain = {}
+task.spawn(function()
+	for attempt = 1, 3 do
+		local ok, body = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/renersa/ad/main/rv_main.lua") end)
+		if ok and type(body) == "string" and #body > 1e6 then rvMain.body = body break end
+		rvMain.problem = ok and "incomplete file" or tostring(body):sub(1, 80)
+		task.wait(attempt * 2)
+	end
+	rvMain.done = true
+end)
+
+do
+-- RenVersal intro: download card with progress, then the 30 s video
+local function rvIntro()
+	-- GitHub caps one file at 100 MB, so the film comes in two parts
+	local PARTS = {
+		{ url = "https://raw.githubusercontent.com/renersa/ad/refs/heads/main/rv_intro3_a.pack", size = 96380012 },
+		{ url = "https://raw.githubusercontent.com/renersa/ad/refs/heads/main/rv_intro3_b.pack", size = 96380013 },
+	}
+	local TOTAL_BYTES = 192760025
+
+	local Players = game:GetService("Players")
+	local TweenService = game:GetService("TweenService")
+	local Content = game:GetService("ContentProvider")
+	local RunService = game:GetService("RunService")
+	local env = (getgenv and getgenv()) or _G
+	local asset = getcustomasset or getsynasset
+	local C = Color3.fromRGB
+
+	local function new(class, props, parent)
+		local o = Instance.new(class)
+		for k, v in pairs(props) do o[k] = v end
+		o.Parent = parent
+		return o
+	end
+	local function round(o, r) new("UICorner", { CornerRadius = UDim.new(0, r) }, o) end
+
+	local indo = false
+	pcall(function()
+		local L = game:GetService("LocalizationService")
+		indo = tostring(L.RobloxLocaleId):lower():sub(1, 2) == "id"
+	end)
+	local function say(en, id) return indo and id or en end
+	local DL_TEXT = say("Downloading everything to set up the script. It all runs right after.",
+		"Lagi download semua buat nyiapin script. Abis itu semuanya langsung jalan.")
+
+	local root
+	pcall(function() root = gethui() end)
+	if typeof(root) ~= "Instance" then root = game:GetService("CoreGui") end
+	local run = (env.__rvIntroRun or 0) + 1
+	env.__rvIntroRun = run
+	if env.__rvIntroGui then pcall(function() env.__rvIntroGui:Destroy() end) end
+	local gui = new("ScreenGui", { Name = "RVIntro", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 2147483647, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
+	if not pcall(function() gui.Parent = root end) then gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui") end
+
+	env.__rvIntroGui = gui
+
+	-- ---------- card ----------
+	local card = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 108), BackgroundColor3 = C(255, 255, 255), BorderSizePixel = 0 }, gui)
+	round(card, 22)
+	new("UIGradient", { Rotation = 60, Color = ColorSequence.new(C(30, 30, 33), C(6, 6, 7)) }, card)
+	local rim = new("UIStroke", { Color = C(255, 255, 255), Thickness = 1.4 }, card)
+	local rimG = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 255, 255)), ColorSequenceKeypoint.new(0.5, C(52, 52, 56)), ColorSequenceKeypoint.new(1, C(200, 200, 205)) }) }, rim)
+
+	local ring = new("Frame", { Position = UDim2.fromOffset(20, 20), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1 }, card)
+	round(ring, 20)
+	ring.Visible = false
+	local ringS = new("UIStroke", { Color = C(255, 255, 255), Thickness = 3 }, ring)
+	local ringG = new("UIGradient", { Color = ColorSequence.new(C(255, 92, 108), C(64, 220, 200)), Transparency = NumberSequence.new(0, 0.92) }, ringS)
+	new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = C(255, 255, 255), Text = "RV" }, ring)
+
+	local function label(x, y, w, h, size, font, color, text, align)
+		return new("TextLabel", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Font = font, TextSize = size, TextColor3 = color, Text = text, TextXAlignment = align or Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, card)
+	end
+	local status = label(18, 10, 264, 36, 12, Enum.Font.GothamBold, C(244, 244, 246), DL_TEXT)
+	status.TextWrapped = true
+	local percent = label(210, 18, 90, 24, 20, Enum.Font.GothamBlack, C(255, 196, 110), "0%", Enum.TextXAlignment.Right)
+	percent.Visible = false
+
+	local track = new("Frame", { Position = UDim2.fromOffset(18, 56), Size = UDim2.fromOffset(264, 8), BackgroundColor3 = C(42, 42, 46), BorderSizePixel = 0, ClipsDescendants = true }, card)
+	round(track, 5)
+	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C(255, 255, 255), BorderSizePixel = 0 }, track)
+	round(fill, 5)
+	new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(120, 120, 126)), ColorSequenceKeypoint.new(0.6, C(215, 215, 220)), ColorSequenceKeypoint.new(1, C(255, 255, 255)) }) }, fill)
+	local shine = new("Frame", { Position = UDim2.fromScale(-0.3, 0), Size = UDim2.fromScale(0.25, 1), BackgroundColor3 = C(255, 255, 255), BorderSizePixel = 0 }, track)
+	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.65), NumberSequenceKeypoint.new(1, 1) }) }, shine)
+
+	local detail = label(18, 77, 200, 16, 11, Enum.Font.Gotham, C(150, 150, 156), "")
+	local timeL = label(220, 94, 80, 16, 11, Enum.Font.Gotham, C(140, 150, 176), "0 s", Enum.TextXAlignment.Right)
+	timeL.Visible = false
+
+	local stopped, downloading, background, popup = false, false, false, nil
+	local skip = new("TextButton", { Position = UDim2.fromOffset(232, 74), Size = UDim2.fromOffset(50, 22), BackgroundColor3 = C(38, 38, 42), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = C(244, 244, 246), Text = say("Skip", "Lewati"), AutoButtonColor = true }, card)
+	round(skip, 10)
+	local function closePopup()
+		if popup then popup:Destroy() popup = nil end
+	end
+	local function askSkip()
+		if popup then return end
+		popup = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Modal = true, ZIndex = 80 }, gui)
+		local box = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 184), BackgroundColor3 = C(255, 255, 255), BorderSizePixel = 0, Active = true, ZIndex = 81 }, popup)
+		round(box, 18)
+		new("UIGradient", { Rotation = 60, Color = ColorSequence.new(C(32, 32, 35), C(8, 8, 9)) }, box)
+		local edge = new("UIStroke", { Color = C(255, 255, 255), Thickness = 1.2 }, box)
+		new("UIGradient", { Rotation = 45, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(230, 230, 235)), ColorSequenceKeypoint.new(0.5, C(56, 56, 60)), ColorSequenceKeypoint.new(1, C(150, 150, 156)) }) }, edge)
+		new("TextLabel", { Position = UDim2.fromOffset(20, 16), Size = UDim2.fromOffset(280, 20), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = C(255, 255, 255), TextXAlignment = Enum.TextXAlignment.Left, Text = say("Skip the video?", "Lewati videonya?"), ZIndex = 82 }, box)
+		new("TextLabel", { Position = UDim2.fromOffset(20, 42), Size = UDim2.fromOffset(280, 50), BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = C(176, 176, 182), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, RichText = true, Text = say('The download keeps running in the background, but <font color="#ff4d4f"><b>slower</b></font>. The script may <font color="#ff4d4f"><b>lag or crash</b></font> until it finishes.', 'Download tetap jalan di belakang, tapi <font color="#ff4d4f"><b>lebih pelan</b></font>. Script bisa <font color="#ff4d4f"><b>lag atau crash</b></font> sampai selesai.'), ZIndex = 82 }, box)
+		local row = new("TextButton", { Position = UDim2.fromOffset(20, 98), Size = UDim2.fromOffset(280, 24), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 82 }, box)
+		local mark = new("Frame", { Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = C(20, 20, 22), BorderSizePixel = 0, ZIndex = 82 }, row)
+		round(mark, 6)
+		new("UIStroke", { Color = C(130, 130, 136), Thickness = 1.3 }, mark)
+		local a = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(7, 12), Size = UDim2.fromOffset(7, 2), Rotation = 45, BackgroundColor3 = C(8, 8, 9), BorderSizePixel = 0, Visible = false, ZIndex = 83 }, mark)
+		local b = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(11, 2), Rotation = -50, BackgroundColor3 = C(8, 8, 9), BorderSizePixel = 0, Visible = false, ZIndex = 83 }, mark)
+		new("TextLabel", { Position = UDim2.fromOffset(30, 0), Size = UDim2.fromOffset(200, 24), BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C(232, 232, 236), TextXAlignment = Enum.TextXAlignment.Left, Text = say("I understand", "Aku paham"), ZIndex = 82 }, row)
+		local back = new("TextButton", { Position = UDim2.fromOffset(20, 136), Size = UDim2.fromOffset(132, 32), BackgroundColor3 = C(38, 38, 42), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = C(244, 244, 246), Text = say("Back", "Balik"), ZIndex = 82 }, box)
+		round(back, 10)
+		local go = new("TextButton", { Position = UDim2.fromOffset(168, 136), Size = UDim2.fromOffset(132, 32), BackgroundColor3 = C(52, 52, 56), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = C(120, 120, 126), Text = say("Continue", "Lanjut"), AutoButtonColor = false, ZIndex = 82 }, box)
+		round(go, 10)
+		local agreed = false
+		row.Activated:Connect(function()
+			agreed = not agreed
+			a.Visible, b.Visible = agreed, agreed
+			mark.BackgroundColor3 = agreed and C(244, 244, 246) or C(20, 20, 22)
+			go.BackgroundColor3 = agreed and C(244, 244, 246) or C(52, 52, 56)
+			go.TextColor3 = agreed and C(10, 10, 11) or C(120, 120, 126)
+			go.AutoButtonColor = agreed
+		end)
+		back.Activated:Connect(closePopup)
+		go.Activated:Connect(function()
+			if not agreed then return end
+			background = true
+			closePopup()
+		end)
+	end
+	skip.Activated:Connect(function()
+		if downloading then askSkip() else stopped = true end
+	end)
+
+	local born = os.clock()
+	local anim = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - born
+		ringG.Rotation = (t * 320) % 360
+		rimG.Rotation = (t * 70) % 360
+		shine.Position = UDim2.fromScale((t * 0.8) % 1.6 - 0.3, 0)
+		timeL.Text = math.floor(t) .. " s"
+	end)
+
+	local function close()
+		closePopup()
+		anim:Disconnect()
+		gui:Destroy()
+	end
+
+	local function progress(done)
+		if background then return end
+		local f = math.clamp(done / TOTAL_BYTES, 0, 1)
+		TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.fromScale(f, 1) }):Play()
+		percent.Text = math.floor(f * 100) .. "%"
+		detail.Text = string.format("%.1f / %.1f MB", done / 1048576, TOTAL_BYTES / 1048576)
+	end
+
+	-- HttpGet has no timeout of its own
+	local function get(url, limit, cancel)
+		local done, ok, body = false, false, nil
+		task.spawn(function()
+			ok, body = pcall(function() return game:HttpGet(url) end)
+			done = true
+		end)
+		local t0 = os.clock()
+		while not done and os.clock() - t0 < limit and not (cancel and stopped) do task.wait(0.05) end
+		if done and ok then return body end
+		return nil, done and tostring(body) or "no answer"
+	end
+
+	-- downloaded in 1 MB ranges so the bar can show real megabytes; falls back to one request
+	local function download(feed, job)
+		local at = job.start
+		local send = request or http_request or (syn and syn.request) or (http and http.request)
+		if send then
+			while at < TOTAL_BYTES do
+				if job.background then task.wait(0.6) end
+				local part, from = PARTS[1], at
+				if from >= part.size then part, from = PARTS[2], at - PARTS[1].size end
+				local last = math.min(from + (job.background and 262144 or 2097152), part.size) - 1
+				local body
+				for _ = 1, 3 do
+					job.beat = os.clock()
+					local done, ok, r = false, false, nil
+					task.spawn(function()
+						ok, r = pcall(send, { Url = part.url, Method = "GET", Headers = { Range = "bytes=" .. from .. "-" .. last } })
+						done = true
+					end)
+					local t0 = os.clock()
+					while not done and os.clock() - t0 < 60 do task.wait(0.05) end
+					if done and ok and type(r) == "table" and r.StatusCode == 206 and type(r.Body) == "string" and #r.Body == last - from + 1 then body = r.Body break end
+					if at == job.start then break end
+					task.wait(1)
+				end
+				if not body then break end
+				if not feed(body) then return false, "the video file is not readable" end
+				at = at + (last - from + 1)
+				job.received = at
+			end
+			if at >= TOTAL_BYTES then return true end
+			if at > job.start then return false, "the connection dropped" end
+		end
+		local whole = {}
+		for _, part in ipairs(PARTS) do
+			local piece, err = get(part.url, 600)
+			if not piece then return false, err end
+			whole[#whole + 1] = piece
+		end
+		local body = table.concat(whole)
+		if #body ~= TOTAL_BYTES then return false, "wrong size, the video file is missing or changed" end
+		job.received = TOTAL_BYTES
+		return feed(body:sub(job.start + 1))
+	end
+
+	-- Roblox refuses local video files, so the film is played as numbered JPEG frames (Based Hub's method)
+	local live = {}
+	local function video()
+		if not (asset and writefile and readfile and isfile and makefolder) then return "This executor cannot save files" end
+		local DIR = "RenVersal/intro_v3"
+		-- remove the lower quality caches of older versions
+		pcall(delfolder, "RenVersal/intro_frames")
+		pcall(delfolder, "RenVersal/intro_hd")
+		pcall(delfolder, "RenVersal/intro_max")
+		pcall(delfolder, "RenVersal/intro60")
+		pcall(delfolder, "RenVersal/intro_v2")
+		pcall(makefolder, "RenVersal")
+		pcall(makefolder, DIR)
+		local function frameFile(i) return string.format("%s/f%04d.jpg", DIR, i) end
+		local fps, count
+		pcall(function()
+			local a, b = readfile(DIR .. "/ready.txt"):match("^" .. TOTAL_BYTES .. " (%d+) (%d+)$")
+			if a and isfile(frameFile(1)) and isfile(frameFile(tonumber(b))) then fps, count = tonumber(a), tonumber(b) end
+		end)
+
+		if not count then
+			status.Text = DL_TEXT
+			local job = env.__rvDl
+			if not (job and not job.done and job.total == TOTAL_BYTES and os.clock() - job.beat < 90) then
+				job = { done = false, received = 0, start = 0, beat = os.clock(), background = false, total = TOTAL_BYTES }
+				env.__rvDl = job
+				-- frames are written as they arrive, so the whole file is never held in memory
+				local buf, i, lens, audioLen, total, rate = "", 0, {}, 0, nil, nil
+				-- head.txt keeps the file header, progress.txt the last frame safely on disk
+				pcall(function()
+					local saved = readfile(DIR .. "/head.txt")
+					local size, f, c, al, list = saved:match("^(%d+)\nRVPK1\n(%d+) (%d+) (%d+)\n([%d,]+)\n$")
+					assert(tonumber(size) == TOTAL_BYTES)
+					local have = {}
+					for len in list:gmatch("%d+") do have[#have + 1] = tonumber(len) end
+					local n = tonumber(readfile(DIR .. "/progress.txt"))
+					assert(#have == tonumber(c) and n and n > 0 and n <= #have)
+					assert(#readfile(frameFile(n)) == have[n])
+					local at = #saved - #size - 1
+					for k = 1, n do at += have[k] end
+					rate, total, audioLen, lens, i = tonumber(f), tonumber(c), tonumber(al), have, n
+					job.start, job.received = at, at
+				end)
+				local function feed(chunk)
+					buf = buf .. chunk
+					if not rate then
+						local f, c, al, list, start = buf:match("^RVPK1\n(%d+) (%d+) (%d+)\n([%d,]+)\n()")
+						if not f then return #buf < 65536 end
+						rate, total, audioLen = tonumber(f), tonumber(c), tonumber(al)
+						for len in list:gmatch("%d+") do lens[#lens + 1] = tonumber(len) end
+						writefile(DIR .. "/progress.txt", "0")
+						writefile(DIR .. "/head.txt", TOTAL_BYTES .. "\n" .. buf:sub(1, start - 1))
+						buf = buf:sub(start)
+					end
+					local at, first = 1, i
+					while i < total and #buf - at + 1 >= lens[i + 1] do
+						i += 1
+						writefile(frameFile(i), buf:sub(at, at + lens[i] - 1))
+						at += lens[i]
+						if i % (job.background and 3 or 15) == 0 then task.wait() end
+					end
+					buf = buf:sub(at)
+					if i > first then writefile(DIR .. "/progress.txt", tostring(i)) end
+					return true
+				end
+				task.spawn(function()
+					local fine, ok, err = pcall(download, feed, job)
+					if not fine then ok, err = false, ok end
+					if not ok then
+						job.problem = "Download failed: " .. tostring(err or "no answer"):sub(1, 80)
+					elseif not total or i ~= total or #buf ~= audioLen then
+						job.problem = "Download failed: wrong size, the video file is missing or changed"
+						-- the saved part cannot be trusted, start clean next time
+						pcall(writefile, DIR .. "/progress.txt", "0")
+					else
+						local wrote = pcall(function()
+							writefile(DIR .. "/audio.ogg", buf)
+							writefile(DIR .. "/ready.txt", TOTAL_BYTES .. " " .. rate .. " " .. total)
+						end)
+						if not wrote then job.problem = "Download failed: the file could not be saved" end
+					end
+					job.fps, job.count = rate, total
+					job.done = true
+					if job.background and job.problem then warn("[RV] intro: " .. job.problem) end
+				end)
+			end
+			-- watching the card again means full speed again
+			job.background = false
+			downloading = true
+			progress(job.received)
+			while not job.done and not background and env.__rvIntroRun == run do
+				progress(job.received)
+				task.wait(0.1)
+			end
+			downloading = false
+			if env.__rvIntroRun ~= run then background = true return nil end
+			if background then job.background = true return nil end
+			closePopup()
+			if job.problem then return job.problem end
+			fps, count = job.fps, job.count
+		end
+
+		status.Text = say("Starting video...", "Mulai videonya...")
+		local stage = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = true, ZIndex = 5 }, gui)
+		live[#live + 1] = stage
+		local screen = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, stage)
+		new("UIAspectRatioConstraint", { AspectRatio = 16 / 9 }, screen)
+		-- pictures are only swapped in after they have loaded and been drawn once; the old one
+		-- stays underneath for a moment, so a slow phone gets a choppy film, never a black one
+		local SLOTS, HIDDEN = 10, 0.999
+		local step = game:GetService("UserInputService").TouchEnabled and 2 or 1
+		local slots = {}
+		for s = 1, SLOTS do
+			slots[s] = { n = 0, state = "free", img = new("ImageLabel", { BackgroundTransparency = 1, ImageTransparency = HIDDEN, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1, 1), ZIndex = 6 }, screen) }
+		end
+		local tick, showing, under, underAt = 0, nil, nil, 0
+		local function request(slot, n)
+			slot.n, slot.state, slot.at = n, "wait", os.clock()
+			local img = slot.img
+			img.ImageTransparency, img.ZIndex = HIDDEN, 6
+			img.Position, img.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(1, 1)
+			img.Image = asset(frameFile(n))
+		end
+		local lag = 0.1 -- how long a picture takes to load, measured while playing
+		local function poll()
+			for _, slot in ipairs(slots) do
+				if slot.state == "wait" then
+					if slot.img.IsLoaded then
+						lag = lag * 0.8 + math.min(os.clock() - slot.at, 2) * 0.2
+						slot.img.Position, slot.img.Size = UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
+						slot.state, slot.drawn = "ready", tick
+					elseif os.clock() - slot.at > 4 then
+						slot.state = "free"
+					end
+				end
+			end
+		end
+		local function show(slot)
+			if under then under.img.ImageTransparency, under.state = HIDDEN, "free" end
+			under, underAt = showing, tick
+			if under then under.img.ZIndex, under.state = 7, "under" end
+			slot.img.ZIndex, slot.img.ImageTransparency, slot.state = 8, 0, "shown"
+			showing = slot
+		end
+
+		local ok, problem = pcall(request, slots[1], 1)
+		if not ok then stage:Destroy() return "This executor cannot load images: " .. tostring(problem):sub(1, 60) end
+		local t0 = os.clock()
+		while slots[1].state == "wait" and not stopped and os.clock() - t0 < 10 do
+			task.wait(0.1)
+			poll()
+		end
+		if stopped then stage:Destroy() return nil end
+		if slots[1].state ~= "ready" then
+			stage:Destroy()
+			return "This executor cannot show the video frames"
+		end
+		-- have the opening pictures ready before anything is shown
+		local nextAsk = 1 + step
+		for s = 2, SLOTS do
+			if nextAsk <= count then request(slots[s], nextAsk) nextAsk += step end
+		end
+		local ready0 = os.clock()
+		while not stopped and os.clock() - ready0 < 4 do
+			poll()
+			local waiting = false
+			for _, slot in ipairs(slots) do
+				if slot.state == "wait" then waiting = true break end
+			end
+			if not waiting then break end
+			task.wait(0.05)
+		end
+
+		local sound
+		pcall(function()
+			sound = new("Sound", { SoundId = asset(DIR .. "/audio.ogg"), Volume = 0.6 }, game:GetService("SoundService"))
+		end)
+		if sound then
+			live[#live + 1] = sound
+			local wait0 = os.clock()
+			while not sound.IsLoaded and not stopped and os.clock() - wait0 < 4 do task.wait(0.05) end
+		end
+		show(slots[1])
+		card.Visible = false
+		stage.BackgroundTransparency = 0
+		local b = new("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -12), Size = UDim2.fromOffset(60, 24), BackgroundColor3 = C(14, 14, 16), BackgroundTransparency = 0.35, Font = Enum.Font.GothamMedium, TextSize = 11, TextColor3 = C(255, 255, 255), Text = "Skip", ZIndex = 9 }, stage)
+		round(b, 8)
+		b.Activated:Connect(function() stopped = true end)
+		RunService.RenderStepped:Wait()
+
+		-- wall clock: pictures are skipped instead of drifting away from the sound
+		if sound then pcall(function() sound:Play() end) end
+		local start = os.clock()
+		while not stopped do
+			tick += 1
+			local now = math.floor((os.clock() - start) * fps) + 1
+			if now > count then break end
+			poll()
+			if under and tick > underAt + 1 then
+				under.img.ImageTransparency, under.state, under = HIDDEN, "free", nil
+			end
+			local best
+			for _, slot in ipairs(slots) do
+				if slot.state == "ready" then
+					if slot.n <= showing.n then
+						slot.state = "free"
+					elseif slot.n <= now and slot.drawn < tick and (not best or slot.n > best.n) then
+						best = slot
+					end
+				end
+			end
+			if best then show(best) end
+			-- ask for the pictures that will still be in the future once they have loaded
+			local from = now + math.ceil(lag * fps)
+			if nextAsk < from then nextAsk = from end
+			for _, slot in ipairs(slots) do
+				if slot.state == "free" and nextAsk <= count and nextAsk <= from + SLOTS * step then
+					request(slot, nextAsk)
+					nextAsk += step
+				end
+			end
+			RunService.RenderStepped:Wait()
+		end
+		if not stopped then pcall(writefile, DIR .. "/seen.txt", "1") end
+		if sound then pcall(function() sound:Destroy() end) end
+		stage:Destroy()
+		card.Visible = true
+		return nil
+	end
+
+	-- "Re-execute" and the Intro style "Off" setting leave the video out
+	-- automatic restarts leave the video out only after it has been watched once
+	local seen = false
+	pcall(function() seen = isfile("RenVersal/intro_v3/seen.txt") end)
+	local skipVideo = seen and (env.__rvSkipVideo or env.aucb20ce54)
+	env.__rvSkipVideo = nil
+	pcall(function() skipVideo = skipVideo or (isfile("RenVersal/intro.txt") and readfile("RenVersal/intro.txt"):match("^Off") ~= nil) end)
+
+	local function note(text, seconds)
+		status.Text = text
+		warn("[RV] intro: " .. text)
+		local t0 = os.clock()
+		while os.clock() - t0 < seconds do task.wait(0.1) end
+	end
+
+	if not skipVideo then
+		local ok, problem = pcall(video)
+		for _, thing in ipairs(live) do pcall(function() thing:Destroy() end) end
+		card.Visible = true
+		if not ok then problem = "Intro error: " .. tostring(problem) end
+		if problem and not stopped then note(problem, 4) end
+		env.__rvIntroPlayed = (ok and not problem and not background) or nil
+	end
+
+	return { card = card, status = status, percent = percent, detail = detail, skip = skip, track = track, get = get, note = note, close = close }
+end
+
+local ok, ui = pcall(rvIntro)
+if ok and ui then ui.close() elseif not ok then warn("[RV] intro: " .. tostring(ui)) end
+end
+
+
+local function rvSay(text)
+	warn("[RV] " .. text)
+	pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "RenVersal", Text = text, Duration = 6 }) end)
+end
+if not rvMain.done then rvSay("Loading the script...") end
+while not rvMain.done do task.wait(0.1) end
+if rvMain.body then
+	local run, problem = loadstring(rvMain.body, "=RenVersal")
+	rvMain.body = nil
+	if run then run() else rvSay("Script error: " .. tostring(problem):sub(1, 100)) end
+else
+	rvSay("Could not download the script: " .. tostring(rvMain.problem))
+end
