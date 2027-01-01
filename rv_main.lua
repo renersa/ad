@@ -1,4 +1,4 @@
--- RenVersal 5.14 main script (the loader plays the intro first)
+-- RenVersal 5.15 main script (the loader plays the intro first)
 local __rvCrash = {}
 do
 	-- the logo ships inside the script, so it shows at once with no web load
@@ -55,6 +55,7 @@ local __rvOk,__rvErr=xpcall(function(...)
  5.12 intro no longer turns black; download text follows the Roblox language; lists off by default; ring parts no fall; ;scare walk; ;forcethirdperson; Scan game anim
  5.13 Nora R6 reanimate button; intro loader and script now come from renersa/ad
  5.14 own R6 Reanim panel replaces the Nora button
+ 5.15 shiftlock button and crosshair art (changeable); ;shiftlockbutton; ;backflip; 0 FPS close off by default; ;espproximity has Take and Ignore; Nora button is back
  5.04 stronger mouse unlock and third person; player list for tp; fixed commands; live 3D profile
  5.03 intro plays as frames from one file
  5.02 Animation tab with game animation finder; intro video is one file
@@ -722,7 +723,7 @@ __rvT7_1.ContentProvider = game:GetService("ContentProvider")
 
 -- ===== CONFIG =====
 local CONFIG = {
-	VERSION = "5.14",
+	VERSION = "5.15",
 	KLIPY_PROXY = "", -- Worker address for GIF search (key stays on the server). Empty = CHAT_URL, then the built in key
 	CHAT_URL = "", -- your Cloudflare Worker (rv_chat_worker.js); Global messages are filtered there when set
 	VIDEO_SERVER = "", -- address of your rv_video_server.py, for mp4 links in chat
@@ -928,7 +929,7 @@ local state = {
 	bgShine = false,
 	titleShine = true,
 	logoOld = false,
-	slOn = false,
+	slOn = false, slBtnImg = "", slCrossImg = "", slCrossSize = 32,
 	noFall = false,
 	invisOn = false,
 	ghostTr = 0.5,
@@ -944,7 +945,7 @@ local state = {
 	hud = true,
 	autoExec = true, peerNote = true, watch = true, joinNote = false, lookHist = {}, lookSaved = {}, lookSeen = {}, scanSpeed = "", scanInstant = false, autoTr = true, scanCrossN = "5", lastAnn = 0, daytime = true, dayDate = false, clock12 = true, weather = true, hopSess = {},
 	antiFling = false, flingPose = { on = false, x = 0, y = 0, z = 3, rx = 0, ry = 0, rz = 0 }, espIcon = false, flingReturn = false, ccatSaves = {}, ccatLast = {}, ccatAuto = true, espHl = true, espTeam = true, espTeamCol = true, animSaved = {}, flingMode = "sky", thirdPerson = false, fpAsk = true, geoShare = false, cfgAuto = "", cfgLast = "",
-	perf = 0, afk = true, hopMode = 1, fly = false, flySpeed = 60, noclip = false, moveOn = false, walk = 16, jump = 50, infJump = false, esp = false, espName = true, espDist = true, espHp = true, hopMax = "", hopLow = false, hopRegion = 1, zeroKick = true, zeroSec = 10, flyMode = 1, ppIgnore = "", autoPPMin = 0, ppEspHl = true, liquid = true,
+	perf = 0, afk = true, hopMode = 1, fly = false, flySpeed = 60, noclip = false, moveOn = false, walk = 16, jump = 50, infJump = false, esp = false, espName = true, espDist = true, espHp = true, hopMax = "", hopLow = false, hopRegion = 1, zeroClose = false, zeroSec = 10, flyMode = 1, ppIgnore = "", autoPPMin = 0, ppEspHl = true, liquid = true,
 	fullbright = false, nofog = false, ctp = false,  ctpMode = 1, shader = false, shMode = 1,
 	wpAuto = false, wp = {},
 	aura = true,
@@ -994,7 +995,7 @@ local HttpService = game:GetService("HttpService")
 __rvT1_1.SAVE_FILE = "ucb20ce_" .. tostring(game:GetService("Players").LocalPlayer.UserId) .. ".json"
 __rvT1_1.OLD_FILE = "vcb20ce.json"
 local custom, favs = {}, {}
-local SAVE_KEYS = { "muteNotif", "muteSound", "gifFav", "chatNotes", "gifSound", "klipyId", "ppHop", "chatProf", "chatTr", "chatTrTo", "chatFilter", "chessLog", "chessAuto", "favTabs", "tabHist", "tabTime", "tabOrder", "rvTag", "showCC", "newsSeen", "fbSeen", "askOff", "outMig", "onlineNotif", "annSec", "annReply", "tagMine", "hudCX", "promoDay", "modSeen", "chatBlock", "chatBlockId", "chatMuteG", "chatSnd", "chatDmOff", "annrSeen", "hintT0", "flyMode", "ppIgnore", "autoPPMin", "ppEspHl", "liquid", "zeroKick", "zeroSec", "theme", "range", "volSfx", "volClick", "volMusic", "music", "intensity", "sound", "shake", "cinema", "banner", "feedOn", "blur", "random", "mode", "musicCustom", "musicId", "musicSaved", "ytKey", "audPl", "outAuto", "outA", "outB", "outThick", "outAnim", "bgCustom", "bgA", "bgB", "bgRot", "bgTrans", "fbLast", "uiScale", "uiX", "uiY", "lang", "scripts", "execIdx", "notes", "selected", "cat", "kills", "hud", "aura", "daytime", "dayDate", "clock12", "weather", "lastAnn", "autoExec", "watch", "joinNote", "lookHist", "lookSaved", "lookSeen", "scanSpeed", "scanInstant", "autoTr", "scanCrossN", "fov", "grav", "zoomFree", "hopSess", "perf", "afk", "hopMode", "hopMax", "hopLow", "hopRegion", "fullbright", "nofog", "ctp", "ctpMode", "shader", "shMode", "wpAuto", "wp", "fly", "flySpeed", "noclip", "moveOn", "walk", "jump", "infJump", "esp", "espName", "espDist", "espHp", "hudX", "hudY", "uiW", "uiH", "aiProv", "aiModel", "aiUsed", "aiLock", "aiDay", "themePack", "kbOpen", "kbQuick", "kbTest", "kbFly", "macroOn", "targetNotes", "quickItems", "bgImageId", "bgShine", "titleShine", "logoOld", "slOn", "noFall", "themeSet", "monoDone", "accFollow", "themeNote", "chOn", "chStyle", "chCustom", "chSize", "chX", "chY", "chColor", "curOn", "curStyle", "curCustom", "curSize", "curColor", "chPulse", "chSpin", "chRainbow", "curPulse", "curSpin", "curRainbow", "chKind", "chSaved", "curKind", "curSaved", "musicSpeed", "shine", "lastReqSeen", "ccatCustom", "ui" }
+local SAVE_KEYS = { "slBtnImg", "slCrossImg", "slCrossSize", "muteNotif", "muteSound", "gifFav", "chatNotes", "gifSound", "klipyId", "ppHop", "chatProf", "chatTr", "chatTrTo", "chatFilter", "chessLog", "chessAuto", "favTabs", "tabHist", "tabTime", "tabOrder", "rvTag", "showCC", "newsSeen", "fbSeen", "askOff", "outMig", "onlineNotif", "annSec", "annReply", "tagMine", "hudCX", "promoDay", "modSeen", "chatBlock", "chatBlockId", "chatMuteG", "chatSnd", "chatDmOff", "annrSeen", "hintT0", "flyMode", "ppIgnore", "autoPPMin", "ppEspHl", "liquid", "zeroClose", "zeroSec", "theme", "range", "volSfx", "volClick", "volMusic", "music", "intensity", "sound", "shake", "cinema", "banner", "feedOn", "blur", "random", "mode", "musicCustom", "musicId", "musicSaved", "ytKey", "audPl", "outAuto", "outA", "outB", "outThick", "outAnim", "bgCustom", "bgA", "bgB", "bgRot", "bgTrans", "fbLast", "uiScale", "uiX", "uiY", "lang", "scripts", "execIdx", "notes", "selected", "cat", "kills", "hud", "aura", "daytime", "dayDate", "clock12", "weather", "lastAnn", "autoExec", "watch", "joinNote", "lookHist", "lookSaved", "lookSeen", "scanSpeed", "scanInstant", "autoTr", "scanCrossN", "fov", "grav", "zoomFree", "hopSess", "perf", "afk", "hopMode", "hopMax", "hopLow", "hopRegion", "fullbright", "nofog", "ctp", "ctpMode", "shader", "shMode", "wpAuto", "wp", "fly", "flySpeed", "noclip", "moveOn", "walk", "jump", "infJump", "esp", "espName", "espDist", "espHp", "hudX", "hudY", "uiW", "uiH", "aiProv", "aiModel", "aiUsed", "aiLock", "aiDay", "themePack", "kbOpen", "kbQuick", "kbTest", "kbFly", "macroOn", "targetNotes", "quickItems", "bgImageId", "bgShine", "titleShine", "logoOld", "slOn", "noFall", "themeSet", "monoDone", "accFollow", "themeNote", "chOn", "chStyle", "chCustom", "chSize", "chX", "chY", "chColor", "curOn", "curStyle", "curCustom", "curSize", "curColor", "chPulse", "chSpin", "chRainbow", "curPulse", "curSpin", "curRainbow", "chKind", "chSaved", "curKind", "curSaved", "musicSpeed", "shine", "lastReqSeen", "ccatCustom", "ui" }
 for _, k in ipairs({ "holdGuard", "holdMode", "noFall", "langV", "commSeen", "chatBubble", "tpFx", "tpStyle", "aiCount", "wxLoc", "lastHistSeen", "espCustom", "espCol", "ckMulti", "hk", "peerNote", "tpAfter", "antiFling", "flingReturn", "ccatSaves", "ccatFav", "chatDev", "chatSeen", "chatNotif", "chatGSeen", "exPromoOff", "ccatT", "ccatLast", "ccatAuto", "flingPose", "espIcon", "espHl", "espTeam", "espTeamCol", "animSaved", "flingMode", "thirdPerson", "fpAsk", "geoShare", "cfgAuto", "cfgLast", "emotes", "vkKeys", "vkScale", "quickOn", "fbName", "showcase", "cmdPrefix", "cmdAlias", "presets", "wl", "bl", "wlMode", "antiKick", "akRejoin", "chatSpy", "instPP", "autoPP", "autoPPDist", "ppEsp", "ppEspDist", "antiSit", "renderOn", "renderDist", "invDist", "invClient", "invPct", "afkRender", "modWarn", "dodge", "spyAuto", "skyMode", "skyIds", "polish", "polishAmt", "polishStyle", "polishFuture", "fflList", "fflAuto", "phys", "physThr", "cdZero", "cdWait", "cdMin", "abRec", "abGap", "microFx", "secOpen", "mapScripts", "mapLight", "mapCap", "sbHit", "sbLoop", "sbAnti", "sbHl", "sbView", "sbReset", "sbKill", "sbRemote", "tkSpeed", "sbMethod", "noEquip", "batKey", "hudShift", "dashBg", "foreverCmds", "chalOff" }) do SAVE_KEYS[#SAVE_KEYS + 1] = k end
 local U -- (filled in later) used by saveCfg for account sync
 function __rvT1_1.cfgTable()
@@ -9317,7 +9318,7 @@ do
 			local gap = now - last
 			last = now
 			if frames == 0 and gap < 3 then zero = zero + 1 else zero = 0 end
-			if state.zeroKick and zero >= (tonumber(state.zeroSec) or 10) then
+			if state.zeroClose and zero >= (tonumber(state.zeroSec) or 10) then
 				pcall(function() game:GetService("Players").LocalPlayer:Kick("RenVersal: 0 FPS for " .. tostring(state.zeroSec or 10) .. " s, closed to avoid a freeze") end)
 				task.delay(1.5, function() pcall(function() game:Shutdown() end) end)
 				break
@@ -57004,7 +57005,7 @@ function __rvT1_1.buildUI()
 		end
 		switchRow(p, 13, "Aura & impact", "aura")
 		switchRow(p, 14, "Daytime", "daytime", function() U.placeHud() end)
-		switchRow(p, 20, "Shiftlock (custom, Shift key / button)", "slOn", function() if U.slApply then U.slApply() end end)
+		switchRow(p, 20, "Shiftlock button (Shift key / ;shiftlock)", "slOn", function() if U.slApply then U.slApply() end end)
 		local PRESETS = { { "LOW", 0.5 }, { "MEDIUM", 0.8 }, { "HIGH", 1.0 }, { "ULTRA", 1.4 } }
 		local function presetNow()
 			local best, bd = 1, 9
@@ -59774,6 +59775,9 @@ function __rvT1_1.buildUI()
 				local rNora=mkRow(sfE,nE,30)
 				__rvT1_4.extC=btn(rNora,0,1,"R6 Reanim panel")
 				runExt(__rvT1_4.extC,"R6 Reanim","https://raw.githubusercontent.com/renersa/ad/main/rv_reanim.lua")
+				local rNora2=mkRow(sfE,nE,30)
+				__rvT1_4.extD=btn(rNora2,0,1,"Nora anim packs (original script)")
+				runExt(__rvT1_4.extD,"Nora","https://zynixscripts.net/raw/nora-reanimate-gui")
 				__rvT1_4.secDef = { head(sfE, nE, "ROBLOX DEFAULT EMOTES") }
 				local defF = mk("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = nE() }, sfE)
 				mk("UIGridLayout", { CellSize = UDim2.new(0.25, -4, 0, 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, defF)
@@ -79293,6 +79297,12 @@ local url = "https://www.haxscripts.com/feeds/posts/default" .. (lbl and ("/-/" 
 					PP.esp[d] = { gui = g, hl = hl, t1 = t1, t2 = t2, bTake = bTake, bIgn = bIgn, sTake = sTake, sIgn = sIgn, iTake = iTake }
 					return PP.esp[d]
 				end
+				function U.ppEspSet(on)
+					state.ppEsp = on and true or false
+					if state.ppEsp then ppScan() end
+					saveSoon()
+					if U.syncAll then U.syncAll() end
+				end
 				state.ppIgnore = tostring(state.ppIgnore or "")
 				if state.ppEspHl == nil then state.ppEspHl = true end
 				state.autoPPMin = math.clamp(tonumber(state.autoPPMin) or 0, 0, 500)
@@ -80018,7 +80028,7 @@ local url = "https://www.haxscripts.com/feeds/posts/default" .. (lbl and ("/-/" 
 		local PERF = { "OFF", "LOW", "MEDIUM", "HIGH" }
 		cycleRow(sc, nxt(), "FPS Boost", function() return PERF[state.perf + 1] or "OFF" end, function() U.setPerf((state.perf + 1) % 4) end)
 		note("Boost on = Shaders turn off automatically (and vice versa).", 16)
-		switchRow(sc, nxt(), "Auto close at 0 FPS", "zeroKick")
+		switchRow(sc, nxt(), "Auto close at 0 FPS", "zeroClose")
 		cycleRow(sc, nxt(), "Close after", function() return tostring(state.zeroSec or 10) .. " s" end, function()
 			local L = { 5, 10, 15, 20, 30, 60 }
 			local c = tonumber(state.zeroSec) or 10
@@ -84090,52 +84100,94 @@ local panDrag, panStart, panX, panY, panInp, panMoved = false, nil, 0, 0, nil, f
 	-- ===== Shiftlock (custom): over-the-shoulder camera, character faces the camera direction =====
 	do
 		local Cam = function() return workspace.CurrentCamera end
+		local BTN_ART = "https://renpocket.vercel.app/e7pdmN.png"
+		local CROSS_ART = "https://renpocket.vercel.app/ZnCJrV.png"
+		local BLUE = C3(0, 162, 255)
 		local slGui = tagged("ScreenGui")
 		slGui.Name = "slcb20ce"
 		slGui.ResetOnSpawn = false
+		slGui.IgnoreGuiInset = true
 		slGui.DisplayOrder = 2147482000
 		slGui.Parent = getGuiParent()
-		local slBtn = mk("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.6, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = BG, BackgroundTransparency = 0.25, Text = "SL", Font = FONTK, TextSize = 14, TextColor3 = TXT, AutoButtonColor = false, Visible = false }, slGui)
+		local slBtn = mk("ImageButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.6, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = BG, BackgroundTransparency = 1, AutoButtonColor = false, Image = "" }, slGui)
 		corner(slBtn, 23)
-		local slStroke = mk("UIStroke", { Thickness = 2, Color = WHITE, Transparency = 0.3 }, slBtn)
-		local locked, curOff, paused = false, 0, false
+		local fallback = mk("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "SL", Font = FONTK, TextSize = 14, TextColor3 = WHITE }, slBtn)
+		local cross = mk("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit, Visible = false }, slGui)
+		local active, locked, curOff = false, false, 0
+
+		-- a web link is saved to a file once; asset ids are used directly
+		local wanted = {}
+		local function picture(into, src, done)
+			src = tostring(src)
+			if wanted[into] == src then return end
+			wanted[into] = src
+			if src:match("^%d+$") then into.Image = "rbxassetid://" .. src if done then done() end return end
+			if src:sub(1, 4) ~= "http" then into.Image = src if done then done() end return end
+			task.spawn(function()
+				local ok = pcall(function()
+					local key = (src:gsub("%W", "")):sub(-40)
+					local path = "RenVersal/img_" .. key .. ".png"
+					if not isfile(path) then
+						if not isfolder("RenVersal") then makefolder("RenVersal") end
+						local body = game:HttpGet(src)
+						assert(#body > 100, "empty picture")
+						writefile(path, body)
+					end
+					local id = (getcustomasset or getsynasset)(path)
+					if wanted[into] ~= src then return end
+					into.Image = id
+					if done then done() end
+				end)
+				if not ok and wanted[into] == src then wanted[into] = nil end
+			end)
+		end
+
+		local function paint()
+			local custom = tostring(state.slBtnImg or "") ~= ""
+			slBtn.ImageColor3 = (active and not custom) and BLUE or WHITE
+			fallback.TextColor3 = active and BLUE or WHITE
+		end
 		local function hmn()
 			local c = player.Character
 			return c and c:FindFirstChildOfClass("Humanoid")
 		end
 		local function release()
+			cross.Visible = false
+			if not locked then return end
+			locked, curOff = false, 0
 			local h = hmn()
 			if h then pcall(function() h.AutoRotate = true h.CameraOffset = Vector3.zero end) end
-			curOff = 0
-			if locked then
-				locked = false
-				pcall(function() UserInputService.MouseBehavior = Enum.MouseBehavior.Default end)
-			end
+			pcall(function() UserInputService.MouseBehavior = Enum.MouseBehavior.Default end)
+		end
+		function U.slToggle(force)
+			if force == nil then active = not active else active = force == true end
+			if not active then release() end
+			paint()
+			return active
 		end
 		function U.slApply()
-			local on = state.slOn == true
-			slBtn.Visible = on
-			slStroke.Color = (on and not paused) and C3(90, 200, 130) or WHITE
-			if not on then release() end
+			slBtn.Visible = state.slOn == true
+			local own = tostring(state.slBtnImg or "")
+			picture(slBtn, own ~= "" and own or BTN_ART, function() fallback.Visible = false end)
+			local art = tostring(state.slCrossImg or "")
+			picture(cross, art ~= "" and art or CROSS_ART)
+			local sz = math.clamp(tonumber(state.slCrossSize) or 32, 8, 96)
+			cross.Size = UDim2.fromOffset(sz, sz)
+			paint()
 			saveSoon()
 		end
 		bind(RunService.RenderStepped, function(dt)
-			if state.slOn ~= true then return end
+			if not active then return end
 			local h = hmn()
 			local cam = Cam()
-			if not (h and cam and h.Health > 0) then return end
-			if holder.Visible or paused then
-				-- UI open / paused: release the lock so the cursor is free
-				if locked then release() end
-				return
-			end
-			local r = h.RootPart
-			if not r then return end
-			if h.Sit then
-				pcall(function() h.CameraOffset = Vector3.new(1.75, 0, 0) end)
+			local r = h and h.RootPart
+			-- UI open, dead or seated: let go so the cursor and the seat work
+			if not (r and cam and h.Health > 0) or holder.Visible or h.Sit then
+				release()
 				return
 			end
 			locked = true
+			cross.Visible = true
 			curOff = curOff + (1.75 - curOff) * math.min(1, dt * 14)
 			pcall(function()
 				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
@@ -84148,16 +84200,10 @@ local panDrag, panStart, panX, panY, panInp, panMoved = false, nil, 0, 0, nil, f
 				end
 			end)
 		end)
-		local function togglePause()
-			paused = not paused
-			if paused then release() end
-			slStroke.Color = (state.slOn and not paused) and C3(90, 200, 130) or WHITE
-			slBtn.TextTransparency = paused and 0.5 or 0
-		end
-		slBtn.MouseButton1Click:Connect(function() click() togglePause() end)
+		slBtn.MouseButton1Click:Connect(function() click() U.slToggle() end)
 		bind(UserInputService.InputBegan, function(input, gp)
 			if gp or UserInputService:GetFocusedTextBox() then return end
-			if input.KeyCode == Enum.KeyCode.LeftShift and state.slOn then togglePause() end
+			if input.KeyCode == Enum.KeyCode.LeftShift and state.slOn then U.slToggle() end
 		end)
 		bind(player.CharacterAdded, function() release() end)
 		U.slApply()
@@ -84814,11 +84860,12 @@ local panDrag, panStart, panX, panY, panInp, panMoved = false, nil, 0, 0, nil, f
 			end, { "firstp", "fp" })
 
 			force("espproximity", ";espproximity [on/off]", "show every proximity prompt through walls", function(a)
-				local on = want(a, U.proxEspOn)
-				local n = U.setProxEsp(on)
-				say2("Proximity ESP: " .. (on and ("ON, " .. n .. " prompts") or "OFF"))
+				local on = want(a, state.ppEsp)
+				if not U.ppEspSet then say2("Proximity ESP is not ready yet") return end
+				U.ppEspSet(on)
+				say2("Proximity ESP: " .. (on and "ON (Take and Ignore on each label)" or "OFF"))
 			end, { "proxesp", "esppp" })
-			force("unespproximity", ";unespproximity", "turn proximity ESP off", function() U.setProxEsp(false) say2("Proximity ESP: OFF") end, { "unesppoximity", "unproxesp" })
+			force("unespproximity", ";unespproximity", "turn proximity ESP off", function() if U.ppEspSet then U.ppEspSet(false) end say2("Proximity ESP: OFF") end, { "unesppoximity", "unproxesp" })
 
 			force("touchfling", ";touchfling [on/off|studs]", "fling whoever touches you", function(a)
 				local power = tonumber(a[1])
@@ -90161,42 +90208,71 @@ return function(env)
       _nvL.spasmAnim = nil
     end
   end)
-  reg("sexyflip", "Play Hot Backflip once", "", { "sflip" }, function()
+  reg("backflip", "Do a backflip", "", { "bflip" }, function()
     local char = _nvL.lp.Character
-    if not char then
-      _nvL.notify("Sexyflip", "No character")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not (hum and root) or hum.Health <= 0 then
+      _nvL.notify("Backflip", "No character")
       return
     end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then
-      _nvL.notify("Sexyflip", "No humanoid")
+    if _nvL.flipping then
       return
     end
-    local animator = hum:FindFirstChildOfClass("Animator")
-    if not animator then
-      animator = createInstance("Animator", { Parent = hum })
-    end
-    local anim = nil
-    local s, objs = pcall(function()
-      return game:GetObjects("rbxassetid://128779579295748")
-    end)
-    if s and objs and #objs > 0 then
-      local item = objs[1]
-      if item:IsA("Animation") then
-        anim = item
-      else
-        anim = item:FindFirstChildWhichIsA("Animation", true)
+    _nvL.flipping = true
+    -- physics flip: no asset needed, so it works on R6 and R15 in any game
+    local function physicsFlip()
+      local look = root.CFrame.LookVector
+      local flat = Vector3.new(look.X, 0, look.Z)
+      flat = flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)
+      hum.PlatformStand = true
+      root.AssemblyLinearVelocity = Vector3.new(0, 50, 0) - flat * 10
+      root.AssemblyAngularVelocity = root.CFrame.RightVector * 11.5
+      task.wait(0.55)
+      if root.Parent then
+        root.AssemblyAngularVelocity = Vector3.zero
+        root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+        hum.PlatformStand = false
+        hum:ChangeState(Enum.HumanoidStateType.Freefall)
       end
     end
-    if not anim then
-      _nvL.notify("Sexyflip", "Failed to load emote")
-      return
-    end
-    local track = animator:LoadAnimation(anim)
-    track.Priority = Enum.AnimationPriority.Action4
-    track.Looped = false
-    track:Play()
-    _nvL.notify("Sexyflip", "Playing Hot Backflip")
+    task.spawn(function()
+      local played = false
+      pcall(function()
+        if hum.RigType ~= Enum.HumanoidRigType.R15 then
+          return
+        end
+        local objs = game:GetObjects("rbxassetid://128779579295748")
+        local item = objs and objs[1]
+        local anim = item and (item:IsA("Animation") and item or item:FindFirstChildWhichIsA("Animation", true))
+        if not anim then
+          return
+        end
+        local animator = hum:FindFirstChildOfClass("Animator") or createInstance("Animator", { Parent = hum })
+        local track = animator:LoadAnimation(anim)
+        track.Priority = Enum.AnimationPriority.Action4
+        track.Looped = false
+        track:Play()
+        -- some games block the asset: the track then stays empty
+        for _ = 1, 20 do
+          if track.Length > 0 then
+            break
+          end
+          task.wait(0.05)
+        end
+        if track.Length > 0 then
+          played = true
+        else
+          track:Stop(0)
+        end
+      end)
+      if not played then
+        pcall(physicsFlip)
+      end
+      task.wait(0.4)
+      _nvL.flipping = false
+    end)
+    _nvL.notify("Backflip", "Flip")
   end)
   reg("speed", "Set walk speed", "<n>", { "ws", "walkspeed" }, function(a)
     local v = tonumber(a[2]) or 16
@@ -90408,9 +90484,16 @@ return function(env)
     end
     _nvL.notify("Freeze", "Character unfrozen")
   end)
-  reg("shiftlock", "Enable shift-lock (if game has it off)", "", { "sl" }, function()
-    _nvL.lp.DevEnableMouseLock = true
-    _nvL.notify("Shiftlock", "Enabled")
+  reg("shiftlock", "Turn shift lock on or off (same as the button)", "", { "sl" }, function()
+    if not U.slToggle then return end
+    _nvL.notify("Shiftlock", U.slToggle() and "ON" or "OFF")
+  end)
+  reg("shiftlockbutton", "Show or hide the shift lock button", "", { "slb", "slbutton" }, function()
+    state.slOn = not state.slOn
+    if not state.slOn and U.slToggle then U.slToggle(false) end
+    if U.slApply then U.slApply() end
+    if U.syncAll then U.syncAll() end
+    _nvL.notify("Shiftlock button", state.slOn and "Shown" or "Hidden")
   end)
   local _disableSitConn = nil
   reg("disablesit", "Prevent your character from sitting", "", {
@@ -105366,6 +105449,28 @@ end
 			switchRow(p, ord + 16, "Spin", "curSpin", function() end)
 			switchRow(p, ord + 17, "Rainbow", "curRainbow", function() end)
 			btnRow(ord + 18, "Reset cursor", resetCursor)
+
+			lab(p, "SHIFTLOCK", 10, FONTK, DIM, nil, UDim2.new(1, 0, 0, 16)).LayoutOrder = ord + 19
+			switchRow(p, ord + 20, "Shiftlock button", "slOn", function() if U.slApply then U.slApply() end end)
+			local function artRow(order, label, key)
+				local f = mk("Frame", { Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = SURF, LayoutOrder = order }, p)
+				corner(f, 10)
+				lab(f, label, 12, FONTB, TXT, UDim2.fromOffset(10, 4), UDim2.new(1, -20, 0, 20))
+				local tb = mk("TextBox", { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 22), BackgroundColor3 = SURF2, Text = "", PlaceholderText = "Image link or asset id (empty = default)", PlaceholderColor3 = DIM, Font = FONT, TextSize = 11, TextColor3 = TXT, ClearTextOnFocus = false, TextTruncate = Enum.TextTruncate.AtEnd }, f)
+				corner(tb, 7)
+				local function show() tb.Text = tostring(state[key] or "") end
+				syncs[#syncs + 1] = show
+				show()
+				tb.FocusLost:Connect(function()
+					state[key] = (tb.Text:gsub("%s", ""))
+					if U.slApply then U.slApply() end
+				end)
+			end
+			artRow(ord + 21, "Shiftlock button icon", "slBtnImg")
+			artRow(ord + 22, "Shiftlock crosshair", "slCrossImg")
+			sliderRow(p, ord + 23, "Shiftlock crosshair size", 8, 96, function() return tonumber(state.slCrossSize) or 32 end, function(v)
+				state.slCrossSize = math.floor(v) if U.slApply then U.slApply() end
+			end, function(v) return math.floor(v) .. "px" end, p)
 		end)
 	end
 	U.stage(0.3)
