@@ -55,6 +55,7 @@ local __rvOk,__rvErr=xpcall(function(...)
  5.12 intro no longer turns black; download text follows the Roblox language; lists off by default; ring parts no fall; ;scare walk; ;forcethirdperson; Scan game anim
  5.13 Nora R6 reanimate button; intro loader and script now come from renersa/ad
  5.14 own R6 Reanim panel replaces the Nora button
+ 5.16 all Infinite Yield commands; force third person keeps zoom; catalog avatar preview; universal emotes
  5.15 shiftlock button and crosshair art (changeable); ;shiftlockbutton; ;backflip; 0 FPS close off by default; ;espproximity has Take and Ignore; Nora button is back
  5.04 stronger mouse unlock and third person; player list for tp; fixed commands; live 3D profile
  5.03 intro plays as frames from one file
@@ -723,7 +724,7 @@ __rvT7_1.ContentProvider = game:GetService("ContentProvider")
 
 -- ===== CONFIG =====
 local CONFIG = {
-	VERSION = "5.15",
+	VERSION = "5.16",
 	KLIPY_PROXY = "", -- Worker address for GIF search (key stays on the server). Empty = CHAT_URL, then the built in key
 	CHAT_URL = "", -- your Cloudflare Worker (rv_chat_worker.js); Global messages are filtered there when set
 	VIDEO_SERVER = "", -- address of your rv_video_server.py, for mp4 links in chat
@@ -929,7 +930,7 @@ local state = {
 	bgShine = false,
 	titleShine = true,
 	logoOld = false,
-	slOn = false, slBtnImg = "", slCrossImg = "", slCrossSize = 32,
+	tpDist = 12, slOn = false, slBtnImg = "", slCrossImg = "", slCrossSize = 32,
 	noFall = false,
 	invisOn = false,
 	ghostTr = 0.5,
@@ -995,7 +996,7 @@ local HttpService = game:GetService("HttpService")
 __rvT1_1.SAVE_FILE = "ucb20ce_" .. tostring(game:GetService("Players").LocalPlayer.UserId) .. ".json"
 __rvT1_1.OLD_FILE = "vcb20ce.json"
 local custom, favs = {}, {}
-local SAVE_KEYS = { "slBtnImg", "slCrossImg", "slCrossSize", "muteNotif", "muteSound", "gifFav", "chatNotes", "gifSound", "klipyId", "ppHop", "chatProf", "chatTr", "chatTrTo", "chatFilter", "chessLog", "chessAuto", "favTabs", "tabHist", "tabTime", "tabOrder", "rvTag", "showCC", "newsSeen", "fbSeen", "askOff", "outMig", "onlineNotif", "annSec", "annReply", "tagMine", "hudCX", "promoDay", "modSeen", "chatBlock", "chatBlockId", "chatMuteG", "chatSnd", "chatDmOff", "annrSeen", "hintT0", "flyMode", "ppIgnore", "autoPPMin", "ppEspHl", "liquid", "zeroClose", "zeroSec", "theme", "range", "volSfx", "volClick", "volMusic", "music", "intensity", "sound", "shake", "cinema", "banner", "feedOn", "blur", "random", "mode", "musicCustom", "musicId", "musicSaved", "ytKey", "audPl", "outAuto", "outA", "outB", "outThick", "outAnim", "bgCustom", "bgA", "bgB", "bgRot", "bgTrans", "fbLast", "uiScale", "uiX", "uiY", "lang", "scripts", "execIdx", "notes", "selected", "cat", "kills", "hud", "aura", "daytime", "dayDate", "clock12", "weather", "lastAnn", "autoExec", "watch", "joinNote", "lookHist", "lookSaved", "lookSeen", "scanSpeed", "scanInstant", "autoTr", "scanCrossN", "fov", "grav", "zoomFree", "hopSess", "perf", "afk", "hopMode", "hopMax", "hopLow", "hopRegion", "fullbright", "nofog", "ctp", "ctpMode", "shader", "shMode", "wpAuto", "wp", "fly", "flySpeed", "noclip", "moveOn", "walk", "jump", "infJump", "esp", "espName", "espDist", "espHp", "hudX", "hudY", "uiW", "uiH", "aiProv", "aiModel", "aiUsed", "aiLock", "aiDay", "themePack", "kbOpen", "kbQuick", "kbTest", "kbFly", "macroOn", "targetNotes", "quickItems", "bgImageId", "bgShine", "titleShine", "logoOld", "slOn", "noFall", "themeSet", "monoDone", "accFollow", "themeNote", "chOn", "chStyle", "chCustom", "chSize", "chX", "chY", "chColor", "curOn", "curStyle", "curCustom", "curSize", "curColor", "chPulse", "chSpin", "chRainbow", "curPulse", "curSpin", "curRainbow", "chKind", "chSaved", "curKind", "curSaved", "musicSpeed", "shine", "lastReqSeen", "ccatCustom", "ui" }
+local SAVE_KEYS = { "tpDist", "slBtnImg", "slCrossImg", "slCrossSize", "muteNotif", "muteSound", "gifFav", "chatNotes", "gifSound", "klipyId", "ppHop", "chatProf", "chatTr", "chatTrTo", "chatFilter", "chessLog", "chessAuto", "favTabs", "tabHist", "tabTime", "tabOrder", "rvTag", "showCC", "newsSeen", "fbSeen", "askOff", "outMig", "onlineNotif", "annSec", "annReply", "tagMine", "hudCX", "promoDay", "modSeen", "chatBlock", "chatBlockId", "chatMuteG", "chatSnd", "chatDmOff", "annrSeen", "hintT0", "flyMode", "ppIgnore", "autoPPMin", "ppEspHl", "liquid", "zeroClose", "zeroSec", "theme", "range", "volSfx", "volClick", "volMusic", "music", "intensity", "sound", "shake", "cinema", "banner", "feedOn", "blur", "random", "mode", "musicCustom", "musicId", "musicSaved", "ytKey", "audPl", "outAuto", "outA", "outB", "outThick", "outAnim", "bgCustom", "bgA", "bgB", "bgRot", "bgTrans", "fbLast", "uiScale", "uiX", "uiY", "lang", "scripts", "execIdx", "notes", "selected", "cat", "kills", "hud", "aura", "daytime", "dayDate", "clock12", "weather", "lastAnn", "autoExec", "watch", "joinNote", "lookHist", "lookSaved", "lookSeen", "scanSpeed", "scanInstant", "autoTr", "scanCrossN", "fov", "grav", "zoomFree", "hopSess", "perf", "afk", "hopMode", "hopMax", "hopLow", "hopRegion", "fullbright", "nofog", "ctp", "ctpMode", "shader", "shMode", "wpAuto", "wp", "fly", "flySpeed", "noclip", "moveOn", "walk", "jump", "infJump", "esp", "espName", "espDist", "espHp", "hudX", "hudY", "uiW", "uiH", "aiProv", "aiModel", "aiUsed", "aiLock", "aiDay", "themePack", "kbOpen", "kbQuick", "kbTest", "kbFly", "macroOn", "targetNotes", "quickItems", "bgImageId", "bgShine", "titleShine", "logoOld", "slOn", "noFall", "themeSet", "monoDone", "accFollow", "themeNote", "chOn", "chStyle", "chCustom", "chSize", "chX", "chY", "chColor", "curOn", "curStyle", "curCustom", "curSize", "curColor", "chPulse", "chSpin", "chRainbow", "curPulse", "curSpin", "curRainbow", "chKind", "chSaved", "curKind", "curSaved", "musicSpeed", "shine", "lastReqSeen", "ccatCustom", "ui" }
 for _, k in ipairs({ "holdGuard", "holdMode", "noFall", "langV", "commSeen", "chatBubble", "tpFx", "tpStyle", "aiCount", "wxLoc", "lastHistSeen", "espCustom", "espCol", "ckMulti", "hk", "peerNote", "tpAfter", "antiFling", "flingReturn", "ccatSaves", "ccatFav", "chatDev", "chatSeen", "chatNotif", "chatGSeen", "exPromoOff", "ccatT", "ccatLast", "ccatAuto", "flingPose", "espIcon", "espHl", "espTeam", "espTeamCol", "animSaved", "flingMode", "thirdPerson", "fpAsk", "geoShare", "cfgAuto", "cfgLast", "emotes", "vkKeys", "vkScale", "quickOn", "fbName", "showcase", "cmdPrefix", "cmdAlias", "presets", "wl", "bl", "wlMode", "antiKick", "akRejoin", "chatSpy", "instPP", "autoPP", "autoPPDist", "ppEsp", "ppEspDist", "antiSit", "renderOn", "renderDist", "invDist", "invClient", "invPct", "afkRender", "modWarn", "dodge", "spyAuto", "skyMode", "skyIds", "polish", "polishAmt", "polishStyle", "polishFuture", "fflList", "fflAuto", "phys", "physThr", "cdZero", "cdWait", "cdMin", "abRec", "abGap", "microFx", "secOpen", "mapScripts", "mapLight", "mapCap", "sbHit", "sbLoop", "sbAnti", "sbHl", "sbView", "sbReset", "sbKill", "sbRemote", "tkSpeed", "sbMethod", "noEquip", "batKey", "hudShift", "dashBg", "foreverCmds", "chalOff" }) do SAVE_KEYS[#SAVE_KEYS + 1] = k end
 local U -- (filled in later) used by saveCfg for account sync
 function __rvT1_1.cfgTable()
@@ -10864,6 +10865,7 @@ end)
 	function U.setThirdPerson(on, force)
 		state.thirdPerson = on and true or false
 		U.tpForce = (on and force) and true or false
+		U.tpPin = nil
 		pcall(function() RunService:UnbindFromRenderStep("rv_tp_pre") end)
 		pcall(function() RunService:UnbindFromRenderStep("rv_tp_post") end)
 		for _, c in ipairs(U.tpConns or {}) do c:Disconnect() end
@@ -10881,9 +10883,9 @@ end)
 				busy = true
 				pcall(function()
 					if player.CameraMode ~= Enum.CameraMode.Classic then player.CameraMode = Enum.CameraMode.Classic end
-					if player.CameraMaxZoomDistance < 40 then player.CameraMaxZoomDistance = 128 end
+					if not U.tpPin and player.CameraMaxZoomDistance < 40 then player.CameraMaxZoomDistance = 128 end
 					if U.tpForce then
-						if player.CameraMinZoomDistance ~= 10 then player.CameraMinZoomDistance = 10 end
+						if not U.tpPin and player.CameraMinZoomDistance ~= 4 then player.CameraMinZoomDistance = 4 end
 					elseif player.CameraMinZoomDistance > 0.5 then
 						player.CameraMinZoomDistance = 0.5
 					end
@@ -10892,7 +10894,47 @@ end)
 				end)
 				busy = false
 			end
+			-- put the camera back at the saved distance: pin min = max for a moment, then free it again
+			local function restoreZoom()
+				if not U.tpForce then return end
+				local d = math.clamp(tonumber(state.tpDist) or 12, 4, 128)
+				U.tpPin = true
+				pcall(function()
+					player.CameraMaxZoomDistance = math.max(d, player.CameraMaxZoomDistance)
+					player.CameraMinZoomDistance = d
+					player.CameraMaxZoomDistance = d
+				end)
+				task.delay(0.25, function()
+					U.tpPin = nil
+					if U.tpForce then
+						pcall(function() player.CameraMaxZoomDistance = 128 player.CameraMinZoomDistance = 4 end)
+					end
+				end)
+			end
 			enforce()
+			if U.tpForce then
+				local zoomedAt, lastSet = 0, nil
+				U.tpConns[#U.tpConns + 1] = UserInputService.InputChanged:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseWheel then zoomedAt = os.clock() end
+				end)
+				U.tpConns[#U.tpConns + 1] = UserInputService.TouchPinch:Connect(function() zoomedAt = os.clock() end)
+				U.tpConns[#U.tpConns + 1] = UserInputService.InputBegan:Connect(function(input)
+					if input.KeyCode == Enum.KeyCode.I or input.KeyCode == Enum.KeyCode.O then zoomedAt = os.clock() end
+				end)
+				U.tpConns[#U.tpConns + 1] = RunService.Heartbeat:Connect(function()
+					-- only save after a real zoom gesture, so walls pushing the camera in are not saved
+					if U.tpPin or os.clock() - zoomedAt > 0.8 then return end
+					local cam = workspace.CurrentCamera
+					if not cam then return end
+					local d = math.floor((cam.CFrame.Position - cam.Focus.Position).Magnitude * 10 + 0.5) / 10
+					if d >= 4 and d <= 128 and d ~= lastSet then
+						lastSet, state.tpDist = d, d
+						saveSoon()
+					end
+				end)
+				U.tpConns[#U.tpConns + 1] = player.CharacterAdded:Connect(function() task.delay(1, restoreZoom) end)
+				restoreZoom()
+			end
 			for _, prop in ipairs({ "CameraMode", "CameraMaxZoomDistance", "CameraMinZoomDistance" }) do
 				U.tpConns[#U.tpConns + 1] = player:GetPropertyChangedSignal(prop):Connect(enforce)
 			end
@@ -59778,6 +59820,17 @@ function __rvT1_1.buildUI()
 				local rNora2=mkRow(sfE,nE,30)
 				__rvT1_4.extD=btn(rNora2,0,1,"Nora anim packs (original script)")
 				runExt(__rvT1_4.extD,"Nora","https://zynixscripts.net/raw/nora-reanimate-gui")
+				head(sfE,nE,"UNIVERSAL EMOTES (R15, UGC catalog)")
+				local rUni=mkRow(sfE,nE,30)
+				__rvT1_4.uniA=btn(rUni,0,0.34,"TV Time")
+				__rvT1_4.uniB=btn(rUni,0.34,0.67,"Best Survivor")
+				__rvT1_4.uniC=btn(rUni,0.67,1,"Survivor Headlock")
+				for b, id in pairs({ [__rvT1_4.uniA] = "75017857395637", [__rvT1_4.uniB] = "109184019853421", [__rvT1_4.uniC] = "125806729465706" }) do
+					b.MouseButton1Click:Connect(function() click() if __rvT1_4.uniPlay then task.spawn(__rvT1_4.uniPlay, id, nil, true) end end)
+				end
+				local rUni2=mkRow(sfE,nE,30)
+				__rvT1_4.uniD=btn(rUni2,0,1,"All UGC emotes, 10K+ (external script)")
+				runExt(__rvT1_4.uniD,"UGC emotes","https://raw.githubusercontent.com/7yd7/Hub/refs/heads/Branch/GUIS/Emotes.lua")
 				__rvT1_4.secDef = { head(sfE, nE, "ROBLOX DEFAULT EMOTES") }
 				local defF = mk("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = nE() }, sfE)
 				mk("UIGridLayout", { CellSize = UDim2.new(0.25, -4, 0, 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, defF)
@@ -59931,6 +59984,7 @@ function __rvT1_1.buildUI()
 					end)
 				end
 				playIdFwd = playId
+				__rvT1_4.uniPlay = playId
 				loopBFwd = loopB
 				local function pick(name, id, song)
 					nmBox.Text = tostring(name):sub(1, 24)
@@ -66548,6 +66602,175 @@ end)()
 					cards, nOrd = {}, 0
 				end
 				local VX = {}
+				-- hover (mouse) or press and hold (finger): your avatar wearing that item, playing Roblox's two default idles
+				local PV = { tok = 0 }
+				do
+					local ACC = { [8] = "Hat", [41] = "Hair", [42] = "Face", [43] = "Neck", [44] = "Shoulder", [45] = "Front", [46] = "Back", [47] = "Waist", [64] = "TShirt", [65] = "Shirt", [66] = "Pants", [67] = "Jacket", [68] = "Sweater", [69] = "Shorts", [70] = "LeftShoe", [71] = "RightShoe", [72] = "DressSkirt", [76] = "Eyebrow", [77] = "Eyelash" }
+					local FIELD = { [2] = "GraphicTShirt", [11] = "Shirt", [12] = "Pants", [17] = "Head", [18] = "Face", [27] = "Torso", [28] = "RightArm", [29] = "LeftArm", [30] = "LeftLeg", [31] = "RightLeg", [79] = "Head" }
+					local IDLE1, IDLE2 = "rbxassetid://507766388", "rbxassetid://507766666"
+					local base
+					local function addAcc(d, id, typ)
+						local kind = Enum.AccessoryType[ACC[typ]]
+						local layered = typ >= 64
+						local list = {}
+						for _, a in ipairs(d:GetAccessories(true)) do
+							if a.AccessoryType ~= kind then list[#list + 1] = a end
+						end
+						list[#list + 1] = { AssetId = id, AccessoryType = kind, IsLayered = layered, Order = layered and (#list + 1) or nil }
+						d:SetAccessories(list, true)
+					end
+					local function addAsset(d, id, typ)
+						if ACC[typ] then addAcc(d, id, typ)
+						elseif FIELD[typ] then
+							d[FIELD[typ]] = id
+							if typ == 18 then d.Head = 0 end
+						end
+					end
+					local function dress(it)
+						local players = game:GetService("Players")
+						if not base then base = players:GetHumanoidDescriptionFromUserId(player.UserId) end
+						local d = base:Clone()
+						local anim, typ
+						if it.kind == "Bundle" then
+							local info = game:GetService("AssetService"):GetBundleDetailsAsync(it.id)
+							local outfit
+							for _, x in ipairs(info.Items or {}) do
+								if x.Type == "UserOutfit" then outfit = x.Id break end
+							end
+							if outfit then
+								local o = players:GetHumanoidDescriptionFromOutfitId(outfit)
+								for _, f in ipairs({ "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Shirt", "Pants" }) do
+									if o[f] ~= 0 then d[f] = o[f] end
+								end
+								local list = d:GetAccessories(true)
+								for _, a in ipairs(o:GetAccessories(true)) do
+									if a.IsLayered then a.Order = #list + 1 end
+									list[#list + 1] = a
+								end
+								d:SetAccessories(list, true)
+							end
+						else
+							typ = game:GetService("MarketplaceService"):GetProductInfo(it.id).AssetTypeId
+							addAsset(d, it.id, typ)
+							-- animation and emote items: play the item itself instead of the default idle
+							if (typ >= 48 and typ <= 56) or typ == 61 then
+								pcall(function()
+									local o = game:GetObjects("rbxassetid://" .. it.id)[1]
+									anim = o:IsA("Animation") and o or o:FindFirstChildWhichIsA("Animation", true)
+								end)
+							end
+						end
+						return d, anim and anim.AnimationId
+					end
+					local function clear()
+						if PV.conn then PV.conn:Disconnect() PV.conn = nil end
+						if PV.world then PV.world:ClearAllChildren() end
+					end
+					local function build()
+						if PV.frame and PV.frame.Parent then return end
+						local f = mk("Frame", { Size = UDim2.fromOffset(172, 240), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 60, Visible = false }, pg)
+						corner(f, 12)
+						mk("UIGradient", { Color = ColorSequence.new(C3n(46, 46, 50), C3n(8, 8, 10)), Rotation = 90 }, f)
+						mk("UIStroke", { Color = C3n(255, 255, 255), Transparency = 0.75, Thickness = 1 }, f)
+						local vf = mk("ViewportFrame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -30), BackgroundTransparency = 1, Ambient = C3n(170, 170, 175), LightColor = C3n(255, 255, 255), LightDirection = Vector3.new(-0.4, -0.7, 0.6), ZIndex = 61 }, f)
+						PV.cam = mk("Camera", { FieldOfView = 32 }, vf)
+						vf.CurrentCamera = PV.cam
+						PV.world = mk("WorldModel", {}, vf)
+						PV.name = mk("TextLabel", { Position = UDim2.new(0, 8, 1, -24), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Font = FONTB, TextSize = 10, TextColor3 = C3n(255, 255, 255), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 62 }, f)
+						PV.frame = f
+					end
+					function PV.hide(card)
+						if card and PV.owner ~= card then return end
+						PV.tok = PV.tok + 1
+						PV.owner = nil
+						if PV.frame then PV.frame.Visible = false end
+						clear()
+					end
+					local function show(card, it, my)
+						build()
+						clear()
+						-- open on the side away from the card, so the card stays visible
+						local left = card.AbsolutePosition.X + card.AbsoluteSize.X / 2 > pg.AbsolutePosition.X + pg.AbsoluteSize.X / 2
+						PV.frame.Position = left and UDim2.fromOffset(4, 124) or UDim2.new(1, -176, 0, 124)
+						PV.frame.Visible = true
+						PV.name.Text = "Loading preview..."
+						local ok, d, own = pcall(dress, it)
+						if PV.tok ~= my then return end
+						local m = ok and U.ccatDummy(d, Enum.HumanoidRigType.R15)
+						if PV.tok ~= my then if m then m:Destroy() end return end
+						if not m then PV.name.Text = "Preview not available" return end
+						clear()
+						local root = m:FindFirstChild("HumanoidRootPart")
+						if root then root.Anchored = true end
+						m.Parent = PV.world
+						m:PivotTo(CFrame.new())
+						PV.name.Text = it.name or ("Item " .. it.id)
+						local cf, size = m:GetBoundingBox()
+						local dist = (size.Y / 2) / math.tan(math.rad(PV.cam.FieldOfView / 2)) * 1.12
+						local t1, t2, nextAlt = nil, nil, os.clock() + 5
+						pcall(function()
+							local h = m:FindFirstChildOfClass("Humanoid")
+							local animator = h:FindFirstChildOfClass("Animator") or Instance.new("Animator", h)
+							local function load(id)
+								local a = Instance.new("Animation")
+								a.AnimationId = id
+								return animator:LoadAnimation(a)
+							end
+							t1 = load(own or IDLE1)
+							t1.Looped = true
+							t1:Play()
+							if not own then
+								t2 = load(IDLE2)
+								t2.Looped = false
+								t2.Priority = Enum.AnimationPriority.Movement
+							end
+						end)
+						local born = os.clock()
+						PV.conn = RunService.RenderStepped:Connect(function()
+							if not (card.Parent and pg.Visible and card.AbsoluteSize.X > 0) then PV.hide() return end
+							local a = math.sin((os.clock() - born) * 0.8) * 0.45
+							PV.cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(math.sin(a) * dist, 0.3, -math.cos(a) * dist), cf.Position)
+							if t2 and os.clock() > nextAlt then
+								nextAlt = os.clock() + 9
+								t2:Play(0.3)
+							end
+						end)
+					end
+					local function later(card, it, wait, touch)
+						PV.tok = PV.tok + 1
+						local my = PV.tok
+						PV.owner = card
+						task.delay(wait, function()
+							if PV.tok ~= my or not card.Parent then return end
+							if touch then PV.held = true end
+							show(card, it, my)
+						end)
+					end
+					function PV.bind(card, it)
+						card.MouseEnter:Connect(function()
+							if UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then later(card, it, 0.3) end
+						end)
+						card.MouseLeave:Connect(function()
+							if UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then PV.hide(card) end
+						end)
+						card.InputBegan:Connect(function(input)
+							if input.UserInputType ~= Enum.UserInputType.Touch then return end
+							PV.held = false
+							local from = input.Position
+							later(card, it, 0.45, true)
+							local c
+							c = input.Changed:Connect(function()
+								if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+									c:Disconnect()
+									PV.hide(card)
+								elseif (input.Position - from).Magnitude > 14 then
+									PV.hide(card)
+								end
+							end)
+						end)
+						card.Destroying:Connect(function() PV.hide(card) end)
+					end
+				end
 				local function addCard(it)
 					local key = (it.kind == "Bundle" and "b" or "") .. tostring(it.id)
 					if cards[key] then return end
@@ -66625,7 +66848,9 @@ end)()
 					local infB = mk("TextButton", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 16), BackgroundColor3 = C3n(14, 16, 24), BackgroundTransparency = 0.1, Text = "VIEW", Font = FONTK, TextSize = 8, TextColor3 = TXT, AutoButtonColor = false, ZIndex = 3 }, f)
 					corner(infB, 6)
 					infB.MouseButton1Click:Connect(function() click() if VX.detail then VX.detail(it, key) end end)
+					PV.bind(f, it)
 					f.MouseButton1Click:Connect(function()
+						if PV.held then PV.held = false return end
 						click()
 						task.spawn(function()
 							local ok, err = U.ccatToggle(it.id, key, it.name, it)
@@ -84844,7 +85069,7 @@ local panDrag, panStart, panX, panY, panInp, panMoved = false, nil, 0, 0, nil, f
 				if U.syncAll then U.syncAll() end
 				say2("Third person: " .. (on and "ON" or "OFF"))
 			end
-			force("forcethirdperson", ";forcethirdperson [on/off]", "keep the camera zoomed out", function(a)
+			force("forcethirdperson", ";forcethirdperson [on/off]", "third person only; zoom in and out is still free and remembered", function(a)
 				local on = want(a, U.tpForce)
 				U.setThirdPerson(on, on)
 				saveSoon()
@@ -104395,10 +104620,527 @@ end
 				return g[k] or rawget(_G, k)
 			end
 			local function iyReady() return iyG("IY_LOADED") and type(iyG("execCmd")) == "function" and type(iyG("addcmd")) == "function" end
+			-- every IY command (names from IY 6.5, MIT, EdgeIY/infiniteyield); loaded only when first used
+			local IY_SRC = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/cfa1a893920f7d55b920a21c33a87a823de996f7/source"
+			U.IYMAP, U.IYLIST = {}, {}
+			for line in ([==[
+addalias||[cmd] [alias]|Adds an alias to a command
+removealias||[alias]|Removes a custom alias
+clraliases|||Removes all custom aliases
+discord|support,help||Invite to the Infinite Yield Discord server.
+keepiy|||Auto execute IY when you teleport through servers
+unkeepiy|||Disables keepiy
+togglekeepiy|||Toggles keepiy
+serverinfo|info,sinfo||Gives you info about the server
+jobid|copyjobid||Copies the games JobId to your clipboard
+notifyjobid|||Notifies you the games JobId
+joinjobid|jjid,jid|[jobid]|Joins a server using its JobId
+breakloops|break||Stops any cmd loops (;100^1^cmd)
+gametp|gameteleport|[place ID]|Joins a game by ID
+rejoin|rj||Makes you rejoin the game
+inviteprompt||[player]|Prompts the user of your choice that they had invited you. Requires a rejoin to function.
+autorejoin|autorj||Automatically rejoins the server if you get kicked/disconnected
+serverhop|shop||Teleports you to a different server
+exit|shutdown,leave||Exits the game
+noclip|||Go through objects
+unnoclip|clip||Disables noclip
+togglenoclip|||Toggles noclip
+fly||[speed]|Makes you fly
+flyspeed|flysp|[num]|Set fly speed (default is 20)
+unfly|nofly,novfly,unvehiclefly,novehiclefly,unvfly||Disables fly
+vfly|vehiclefly|[speed]|Makes you fly in a vehicle
+togglevfly|||Infinite Yield command
+vflyspeed|vflysp,vehicleflyspeed,vehicleflysp|[num]|Set vehicle fly speed
+qefly|flyqe|[true|Enables or disables the Q and E hotkeys for fly
+togglefly|||Toggles fly
+cframefly|cfly||Makes you fly, bypassing some anti cheats (works on mobile)
+uncframefly|uncfly||Disables cfly
+cframeflyspeed|cflyspeed||Sets cfly speed
+float|platform||Spawns a platform beneath you causing you to float
+unfloat|nofloat,unplatform,noplatform||Removes the platform
+togglefloat|||Toggles float
+swim|||Allows you to swim in the air
+unswim|noswim||Stops you from swimming everywhere
+toggleswim|||Toggles swimming
+setwaypoint|swp,setwp,spos,saveposition,savepos||Sets a waypoint at your position
+waypointpos|wpp,setwaypointposition,setpos,setwaypointpos||Sets a waypoint with specified coordinates
+waypoints|positions||Shows a list of currently active waypoints
+showwaypoints|showwp,showwps||Shows all currently set waypoints
+hidewaypoints|hidewp,hidewps||Hides shown waypoints
+waypoint|wp,lpos,loadposition,loadpos||Teleports player to a waypoint
+tweenspeed|tspeed||Sets how fast all tween commands go (default is 1)
+tweenwaypoint|twp||Tweens player to a waypoint
+walktowaypoint|wtwp||Walks player to a waypoint
+pathfindwalktowaypoint|pathfindwalktowp,pfwtwp||Walk to a waypoint using pathfinding
+deletewaypoint|dwp,dpos,deleteposition,deletepos||Deletes a waypoint
+clearwaypoints|cwp,clearpositions,cpos,clearpos||Clears all waypoints
+cleargamewaypoints|cgamewp||Clears all waypoints for the game you are in
+enable||[inventory|Toggles visibility of CoreGui items
+disable||[inventory|Toggles visibility of CoreGui items
+showguis|||Shows any invisible GUIs
+unshowguis|||Undoes showguis
+hideguis|||Hides any GUIs in PlayerGui
+unhideguis|||Undoes hideguis
+guidelete|||Enables backspace to delete GUI
+unguidelete|noguidelete||Disables guidelete
+hideiy|||Hides the main IY GUI
+showiy|unhideiy||Shows IY again
+rec|record||Starts Roblox recorder
+screenshot|scrnshot||Takes a screenshot
+togglefs|togglefullscreen||Toggles fullscreen
+inspect|examine||Opens InspectMenu for a certain player
+savegame|saveplace||Saves the game you are in to a file
+savelogs|saveclogs,saveconsolelogs||Saves all logs/text in console
+clearerror|clearerrors||Clears the annoying box and blur when a game kicks you
+antigameplaypaused|||Clears the annoying box shown when a game is loading assets due to network lag
+unantigameplaypaused|||Disables antigameplaypaused
+clientantikick|antikick||Prevents LocalScripts from kicking you
+clientantiteleport|antiteleport||Prevents LocalScripts from teleporting you
+allowrejoin|allowrj||Toggles if antiteleport allows you to rejoin or not
+cancelteleport|canceltp||Cancels teleports in progress
+volume|vol||Adjusts your game volume on a scale of 0 to 10
+antilag|boostfps,lowgraphics||Lowers game quality in an attempt to boost FPS
+unantilag|unboostfps,unlowgraphics,highgraphics||(Partially) disables antilag
+setfpscap|fpscap,maxfps||Sets FPS cap
+removefpscap|unfpscap||Sets FPS cap to 1000
+notify||[text]|Sends you a notification with the provided text
+lastcommand|lastcmd||Executes the previous command used
+esp|||View all players and their status
+espteam|||ESP but teammates are green and enemies are red
+noesp|unesp,unespteam||Removes ESP
+esptransparency||[number]|Changes the transparency of ESP related commands
+partesp||[part name]|Highlights a part
+unpartesp|nopartesp||Removes partesp
+chams|||ESP but without text in the way
+nochams|unchams||Removes chams
+locate||[player]|View a single player and their status
+nolocate|unlocate|[player]|Removes locate
+view|spectate||View a player
+viewpart|viewp||View a part
+unview|unspectate||Stops viewing player/part
+freecam|fcam,fc||Allows you to freely move camera around the game
+freecampos|fcpos,fcp,freecamposition,fcposition||Moves / opens freecam in a certain position
+freecamwaypoint|fcwp||Moves / opens freecam to a waypoint
+freecamgoto|fcgoto,freecamtp,fctp||Moves / opens freecam to a player
+unfreecam|nofreecam,unfc,nofc||Disables freecam
+freecamspeed|fcspeed||Adjusts freecam speed (default is 1)
+notifyfreecamposition|notifyfcpos||Notifies you your freecam coordinates
+copyfreecamposition|copyfcpos||Copies your freecam coordinates to your clipboard
+gotocamera|gotocam,tocam||Teleports you to the location of your camera
+tweengotocamera|tweengotocam,tgotocam,ttocam||Tweens you to the location of your camera
+fov||[num]|Adjusts field of view (default is 70)
+lookat||[player]|Moves your camera view to a player
+fixcam|restorecam||Fixes camera
+enableshiftlock|enablesl,shiftlock||Enables the shift lock option
+firstp|||Forces camera to go into first person
+thirdp|||Allows camera to go into third person
+noclipcam|nccam||Allows camera to go through objects like walls
+maxzoom||[num]|Sets maximum camera zoom
+minzoom||[num]|Sets minimum camera zoom
+camdistance||[num]|Changes camera distance from your player
+unlockws|unlockworkspace||Unlocks the whole workspace
+lockws|lockworkspace||Locks the whole workspace
+delete|remove|[instance name] (CLIENT)|Removes any part with a certain name from the workspace (DOES NOT REPLICATE)
+deleteclass|removeclass,deleteclassname,removeclassname,dc||Removes any part with a certain classname from the workspace (DOES NOT REPLICATE)
+chardelete|charremove,cd||Removes any part with a certain name from your character
+chardeleteclass|charremoveclass,chardeleteclassname,charremoveclassname,cdc||Removes any part with a certain classname from your character
+deletevelocity|dv,removevelocity,removeforces||Removes any velocity / force instances in your character
+deleteinvisparts|deleteinvisibleparts,dip||Deletes invisible parts
+invisibleparts|invisparts||Shows invisible parts
+uninvisibleparts|uninvisparts||Makes parts affected by invisparts return to normal
+btools||(CLIENT)|Gives you building tools (DOES NOT REPLICATE)
+f3x|fex|(CLIENT)|Gives you F3X building tools (DOES NOT REPLICATE)
+partpath|partname||Allows you to click a part to see its path & name
+antiafk|antiidle||Prevents the game from kicking you for being idle/AFK
+datalimit||[num]|Sets outgoing KBPS limit
+replicationlag|backtrack||Sets IncomingReplicationLag
+noprompts|nopurchaseprompts||Prevents the game from showing you purchase/premium prompts
+showprompts|showpurchaseprompts||Allows the game to show purchase/premium prompts again
+promptr6|||Prompts the game to switch your rig type to R6
+promptr15|||Prompts the game to switch your rig type to R15
+wallwalk|walkonwalls||Walk on walls
+age||[player]|Tells you the age of a player
+chatage||[player]|Chats the age of a player
+joindate|jd||Tells you the date the player joined Roblox
+chatjoindate|cjd||Chats the date the player joined Roblox
+copyname|copyuser||Copies a players full username to your clipboard
+userid|id||Notifies a players user ID
+copyplaceid|placeid||Copies the current place id to your clipboard
+copygameid|gameid||Copies the current game id to your clipboard
+copyid|copyuserid|[player]|Copies a players user ID to your clipboard
+creatorid|creator||Notifies you the creators UserId
+copycreatorid|copycreator||Copies the creators UserId to your clipboard
+setcreatorid|setcreator||Sets your UserId to the creators UserId
+appearanceid|aid||Notifies a players appearance ID
+copyappearanceid|caid||Copies a players appearance ID to your clipboard
+agecheck||[player]|Check if a player did age verification
+norender|||Disables 3D Rendering to decrease the amount of CPU the client uses
+render|||Enables 3D Rendering
+2022materials|use2022materials||Enables 2022 material textures
+un2022materials|unuse2022materials||Disables 2022 material textures
+goto|to|[player] [request stream]|Go to a player
+tweengoto|tgoto,tto,tweento||Tween to a player (bypasses some anti cheats)
+vehiclegoto|vgoto,vtp,vehicletp||Go to a player while in a vehicle
+pulsetp|ptp||Teleports you to a player for a specified amount of time
+vehiclenoclip|vnoclip||Turns off vehicle collision
+vehicleclip|vclip,unvnoclip,unvehiclenoclip||Enables vehicle collision
+togglevnoclip|||Infinite Yield command
+clientbring|cbring||Bring a player
+loopbring||[player] [distance] [delay] (CLIENT)|Loop brings a player to you (useful for killing)
+unloopbring|noloopbring|[player]|Undoes loopbring
+walkto|follow||Follow a player
+pathfindwalkto|pathfindfollow||Follow a player using pathfinding
+unwalkto|nowalkto,unfollow,nofollow||Stops following a player
+orbit||[player] [speed] [distance]|Makes your character orbit around a player with an optional speed and an optional distance
+unorbit|||Disables orbit
+freeze|fr||Freezes a player
+thaw|unfreeze,unfr||Unfreezes a player
+anchor|||Anchors your characters RootPart
+unanchor|||Unanchors your characters RootPart
+loopoof|||Loops everyones character sounds (everyone can hear)
+unloopoof|||Stops the oof chaos
+muteboombox|mutebb||Mutes someones boombox
+unmuteboombox|unmutebb||Unmutes someones boombox
+killsounds|destroysounds,nosounds||Destroys all sounds
+loopkillsounds|lksounds||Destroys all sounds and future sounds
+unloopkillsounds|unlksounds||Disables loopkillsounds
+stopsounds|||Stops all sounds
+pausesounds|||Pauses all sounds
+playsounds|||Plays all sounds
+reset|||Toggles visibility of CoreGui items
+freezeanims|||Freezes your animations / pauses your animations - Does not work on default animations
+unfreezeanims|||Unfreezes your animations / plays your animations
+respawn|||Respawns you
+refresh|re||Respawns and brings you back to the same position
+god|||Makes your character difficult to kill in most games
+invisible|invis||Makes you invisible to other players
+visible|vis,uninvisible||Makes you visible to other players
+toggleinvis|||Infinite Yield command
+toolinvisible|toolinvis,tinvis||Makes you invisible to other players and able to use tools
+strengthen||[num]|Makes your character more dense via CustomPhysicalProperties
+weaken||[num]|Makes your character less dense via CustomPhysicalProperties
+unweaken|unstrengthen||Sets your characters CustomPhysicalProperties to default
+breakvelocity|||Sets your characters velocity to 0
+jpower|jumppower,jp||Change a players jump height (default is 50)
+maxslopeangle|msa||Adjusts MaxSlopeAngle
+gravity|grav||Change your gravity
+hipheight|hheight||Adjusts hip height
+dance|||Makes you  d a n c e
+undance|nodance||Stops dance animations
+defemote||[emote]|Plays default emote
+nolimbs|rlimbs||Removes your limbs
+noarms|rarms||Removes your arms
+nolegs|rlegs||Removes your legs
+nohead|headless||Hides your head
+rehead|unheadless||Shows your head
+sit|||Makes your character sit
+lay|laydown||Makes your character lay down
+climb|clamber||Climb on nothing
+unclimb|unclamber||Stop climbing
+sitwalk|||Makes your character sit while still being able to walk
+unsitwalk|||Disables sitwalk
+nosit|||Prevents your character from sitting
+unnosit|||Disables nosit
+jump|||Makes your character jump
+infjump|infinitejump||Allows you to climb into the air by repeatedly pressing jump
+uninfjump|uninfinitejump,noinfjump,noinfinitejump||Disables infinitejump
+flyjump|||Infinite jump that continuously flies upward just by holding the jump button
+unflyjump|noflyjump||Disables flyjump
+autojump|ajump||Automatically jumps when you run into an object
+unautojump|noautojump,noajump,unajump||Disables autojump
+edgejump|ejump||Automatically jumps when you get to the edge of an object
+unedgejump|noedgejump,noejump,unejump||Disables edgejump
+bunnyhop|bhop||Causes you to keep jumping even without holding jump
+unbunnyhop|unbhop||Disables bunnyhop
+team||[team name] (CLIENT)|Changes your team. Sometimes fools LocalScripts.
+nobgui|unbgui,nobillboardgui,unbillboardgui,noname,rohg||Removes billboard and surface GUIs from your players (i.e. name GUIs at cafes)
+loopnobgui|loopunbgui,loopnobillboardgui,loopunbillboardgui,loopnoname,looprohg||Loop removes billboard and surface GUIs from your players (i.e. name GUIs at cafes)
+unloopnobgui|unloopunbgui,unloopnobillboardgui,unloopunbillboardgui,unloopnoname,unlooprohg||Disables loopnobgui
+spasm|||Makes you  c r a z y
+unspasm|nospasm||Stops spasm
+headthrow|||Simply makes you throw your head
+hug|||Makes you hug
+unhug|||Stops hugging
+animation|anim||Makes your character perform an animation (must be an animation on the marketplace or by R
+emote|em||Makes your character perform an emote (must be on the marketplace or by Roblox/StickMaster
+noanim|||Disables your animations
+reanim|||Restores your animations
+animspeed||[num]|Changes the speed of your current animation
+copyanimation|copyanim,copyemote||Copies someone elses animation
+copyanimationid|copyanimid,copyemoteid||Copies your AnimationId or someone elses to your clipboard
+stopanimations|stopanims,stopanim||Stops running animations
+refreshanimations|refreshanimation,refreshanims,refreshanim||Refreshes animations
+allowcustomanim|allowcustomanimations||Lets you use custom animation packs instead
+unallowcustomanim|unallowcustomanimations||Doesnt let you use custom animation packs instead
+loopanimation|loopanim||Loops your current animation
+tpposition|tppos||Teleports you to certain coordinates
+tweentpposition|ttppos||Tween to coordinates (bypasses some anti cheats)
+offset||[X Y Z]|Offsets you by certain coordinates
+tweenoffset|toffset||Tween offset (bypasses some anti cheats)
+clickteleport|||Go to Settings > Keybinds > Add for click teleport
+mouseteleport|mousetp||Teleports your character to your mouse. This is recommended as a keybind
+tptool|teleporttool||Gives you a teleport tool
+tweentptool|tweenteleporttool,ttptool,twtptool||Gives you a tween teleport tool
+thru||[num] [mode]|Teleports you [num] studs ahead of where your character is facing
+clickdelete|||Go to Settings > Keybinds > Add for click delete
+getposition|getpos,notifypos,notifyposition|[player]|Notifies you the coordinates of a character
+copyposition|copypos||Copies the coordinates of a character to your clipboard
+walktopos|walktoposition|[X Y Z]|Makes you walk to a coordinate
+speed|ws,walkspeed||Change your walkspeed (default is 16)
+spoofspeed|spoofws,spoofwalkspeed||Spoofs your WalkSpeed on the Client
+loopspeed|loopws||Loops your walkspeed
+unloopspeed|unloopws||Turns off loopspeed
+spoofjumppower|spoofjp||Spoofs your JumpPower on the Client
+loopjumppower|loopjp,loopjpower||Loops your jump height
+unloopjumppower|unloopjp,unloopjpower||Turns off loopjumppower
+tools|gears||Copies tools from ReplicatedStorage and Lighting
+notools|rtools,clrtools,removetools,deletetools,dtools||Removes tools from character and backpack
+deleteselectedtool|dst||Removes any currently selected tools
+console|||Opens the Roblox console
+oldconsole|||Loads an old-themed Roblox console
+explorer|dex||Opens Dex++ by Chillz
+moondex|mdex||Opens Dex by Moon
+remotespy|rspy,cobalt,cspy||Opens Cobalt to intercept incoming and outgoing network traffic
+simplespy|sspy||Opens Simple Spy V3 to intercept remote calls from the client to the server
+audiologger|alogger||Opens Edges audio logger
+animationlogger|animlogger||Opens luarsky animation logger
+loopgoto||[player] [distance] [delay]|Loop teleport to a player
+unloopgoto|noloopgoto||Stops teleporting you to a player
+headsit||[player]|Sit on a players head
+chat|say||Toggles visibility of CoreGui items
+parrot|||Copy and chat what anyone says
+unparrot|||Undoes parrot
+vsay||[text] (CLIENT)|Say anything uncensored
+spam||[text]|Makes you spam the chat
+nospam|unspam||Turns off spam
+whisper|pm||Makes you whisper a string to someone (possible mute bypass)
+pmspam||[player] [text]|Makes you spam a players whispers
+nopmspam|unpmspam|[player]|Turns off pm spam
+spamspeed||[num]|How quickly you spam (default is 1)
+bubblechat||(CLIENT)|Enables bubble chat for your client
+unbubblechat|nobubblechat||Disables the bubblechat command
+chatwindow|||Enables the chat window for your client
+unchatwindow|nochatwindow||Disables the chat window for your client
+darkchat|||Makes the chat window dark for your client
+blockhead|||Turns your head into a block
+blockhats|||Turns your hats into blocks
+blocktool|||Turns the currently selected tool into a block
+creeper|||Makes you look like a creeper
+bang|rape|[player] [speed]|owo
+unbang|unrape||uwu
+carpet||[player]|Be someones carpet
+uncarpet|nocarpet||Undoes carpet
+friend||[player]|Sends a friend request to certain players
+unfriend||[player]|Unfriends certain players
+bringpart||[part name] (CLIENT)|Moves a part or multiple parts to your character
+bringpartclass|bpc||Moves a part or multiple parts to your character based on classname
+gotopart|topart|[part name]|Moves your character to a part or multiple parts
+tweengotopart|tgotopart,ttopart||Tweens your character to a part or multiple parts
+gotopartclass|gpc||Moves your character to a part or multiple parts based on classname
+tweengotopartclass|tgpc||Tweens your character to a part or multiple parts based on classname
+gotomodel|tomodel|[part name]|Moves your character to a model or multiple models
+tweengotomodel|tgotomodel,ttomodel||Tweens your character to a model or multiple models
+gotopartdelay|||Adjusts how quickly you teleport to each part (default is 0.1)
+noclickdetectorlimits|nocdlimits,removecdlimits||Sets all click detectors MaxActivationDistance to math.huge
+fireclickdetectors|firecd,firecds||Uses all click detectors in a game or uses the optional name
+noproximitypromptlimits|nopplimits,removepplimits||Sets all proximity prompts MaxActivationDistance to math.huge
+fireproximityprompts|firepp||Uses all proximity prompts in a game or uses the optional name
+instantproximityprompts|instantpp||Disable the cooldown for proximity prompts
+uninstantproximityprompts|uninstantpp||Undo the cooldown removal
+disableproximityprompts|disablepp||Disables all proximity prompts
+enableproximityprompts|enablepp||Undoes disableproximityprompts
+notifyping|ping||Notify yourself your ping
+grabtools|||Automatically get tools that are dropped
+nograbtools|ungrabtools||Disables grabtools
+removespecifictool||[name]|Automatically remove a specific tool from your inventory
+unremovespecifictool||[name]|Stops removing a specific tool from your inventory
+clearremovespecifictool|||Stop removing all specific tools from your inventory
+viewbackpack|viewbp,checktools,viewtools,toolview,seetools||View the tools in a players backpack
+light||[radius] [brightness] (CLIENT)|Gives your player dynamic light
+unlight|nolight|[all] (CLIENT)|Removes dynamic lights from your character. If true, removes all PointLights
+deletelighting|dlighting,removelighting||Deletes Lighting properties
+copytools||[player] (CLIENT)|Copies a players tools
+naked||(CLIENT)|Removes your clothing
+noface|removeface||Removes your face
+spawnpoint|spawn||Sets a position where you will spawn
+nospawnpoint|nospawn,removespawnpoint||Removes your custom spawn point
+flashback|diedtp||Teleports you to where you last died
+hatspin|spinhats||Spins your characters accessories
+unhatspin|unspinhats||Undoes spinhats
+clearhats|cleanhats||Clears hats in the workspace
+split|||Splits your character in half
+nilchar|||Sets your characters parent to nil
+unnilchar|nonilchar||Sets your characters parent to workspace
+noroot|removeroot,rroot||Removes your characters HumanoidRootPart
+replaceroot|replacerootpart||Replaces your characters HumanoidRootPart
+clearcharappearance|clearchar,clrchar||Removes all accessory, shirt, pants, charactermesh, and bodycolors
+equiptools|||Equips every tool in your inventory at once
+unequiptools|||Unequips every tool you are currently holding at once
+dupetools|clonetools||Duplicates your inventory tools a set amount of times
+touchinterests|touchinterest,firetouchinterests,firetouchinterest|[name]|Uses all touchinterests in a game or uses the optional name
+fullbright|fb,fullbrightness||Makes the map brighter / more visible
+loopfullbright|loopfb||Makes the map brighter / more visible but looped
+unloopfullbright|unloopfb,unfb,unfullbright,unfullbrightness||Unloops and undoes fullbright
+ambient||[num] [num] [num] (CLIENT)|Changes ambient
+unambient||(CLIENT)|Undoes ambient
+day||(CLIENT)|Changes the time to day for the client
+night||(CLIENT)|Changes the time to night for the client
+time||[num] (CLIENT)|Sets the time of day to (num) for the client
+nofog||(CLIENT)|Removes fog
+brightness||[num] (CLIENT)|Changes the brightness lighting property
+dncycle|daynightcycle|[step] [delay] (CLIENT)|Starts day and night cycle
+undncycle|stopdncycle|(CLIENT)|Stops day and night cycle
+globalshadows|gshadows||Enables global shadows
+unglobalshadows|ungshadows||Disables global shadows
+restorelighting|rlighting||Restores Lighting properties
+stun|platformstand||Enables PlatformStand
+unstun|nostun,unplatformstand,noplatformstand||Disables PlatformStand
+norotate|noautorotate||Disables AutoRotate
+unnorotate|autorotate||Enables AutoRotate
+enablestate||[StateType]|Enables a humanoid state type
+disablestate||[StateType]|Disables a humanoid state type
+drophats|drophat||Drops your hats
+deletehats|nohats,rhats||Deletes your hats
+droptools|droptool||Drops your tools
+droppabletools|||Makes your tools droppable
+reach||[num]|Increases the hitbox of your held tool
+boxreach||[num]|Increases the hitbox of your held tool in a box shape
+unreach|noreach,unboxreach||Turns off reach
+grippos||[X Y Z]|Changes your current tools grip position
+usetools||[amount] [delay]|Activates all tools in your backpack at the same time
+logs|||Opens the logs GUI
+chatlogs|clogs||Log what people say or whisper
+joinlogs|jlogs||Log when people join
+chatlogswebhook|logswebhook||Set a Discord webhook for chatlogs to go to (provide no URL to disable this)
+fling|||Flings anyone you touch
+unfling|nofling||Disables the fling command
+togglefling|||Infinite Yield command
+flyfling||[speed]|Basically the invisfling command but not invisible
+unflyfling|||Disables the flyfling command
+toggleflyfling|||Infinite Yield command
+walkfling|||Basically fling but no spinning
+unwalkfling|nowalkfling||Disables walkfling
+togglewalkfling|||Infinite Yield command
+invisfling|||Enables invisible fling (the invis part is patched, try using the god command before using
+clickfor|||Click a player to run (click type) (player)
+unclickfor|||Disables clickfor
+clicktype||[type]|Sets click type
+antifling|||Disables player collisions to prevent you from being flung
+unantifling|||Disables antifling
+toggleantifling|||Infinite Yield command
+handlekill|hkill||Kills a player using tool damage (YOU NEED A TOOL)
+teleportwalk|tpwalk|[num]|Teleports you to your move direction
+unteleportwalk|untpwalk||Undoes tpwalk / teleportwalk
+infpathtools|||Makes your tools go in a infinity path
+uninfpathtools|||Stops infpathtools command
+spin||[speed]|Spins your character
+unspin|||Disables spin
+xray|||Makes all parts in workspace transparent
+unxray|noxray||Restores transparency to all parts in workspace
+togglexray|||Toggles xray
+loopxray|||Makes all parts in workspace transparent but looped
+unloopxray|||Unloops xray
+walltp|||Teleports you above/over any wall you run into
+unwalltp|nowalltp||Disables walltp
+autoclick||[click delay] [release delay]|Automatically clicks your mouse with a set delay
+unautoclick|noautoclick||Turns off autoclick
+mousesensitivity|ms||Sets your mouse sensitivity (affects first person and right click drag) (default is 1)
+hovername|||Shows a players username when your mouse is hovered over them
+unhovername|nohovername||Turns off hovername
+headsize||[player] [size]|Expands the head size for players Head (default is 1)
+hitbox||[player] [size] [transparency]|Expands the hitbox for players HumanoidRootPart (default is 1)
+hitboxes|||Shows all rendered bounding boxes
+unhitboxes|||Stops showing all rendered bounding boxes
+stareat|stare||Stare / look at a player
+unstareat|unstare,nostare,nostareat||Disables stareat
+rolewatch||[group id] [role name]|Notify if someone from a watched group joins the server
+rolewatchstop|||Disable Rolewatch
+rolewatchleave|unrolewatch||Toggle if you should leave the game if someone from a watched group joins the server
+staffwatch|||Notify if a staff member of the game joins the server
+unstaffwatch|||Disable Staffwatch
+findfriendgroups|||Notifies you if any players are friends with each other
+removeterrain|rterrain,noterrain||Removes all terrain
+clearnilinstances|nonilinstances,cni||Removes nil instances
+destroyheight|dh||Sets FallenPartsDestroyHeight
+antivoid|||Prevents you from falling into the void by launching you upwards
+unantivoid|noantivoid||Disables antivoid
+fakeout|||Tp to the void and then back (useful to kill people attached to you)
+trip||[num] [volatile]|Makes your character fall over (higher num = more velocity/force)
+removeads|adblock||Automatically removes ad billboards
+scare|spook||Teleports in front of a player for half a second
+alignmentkeys|||Enables the left and right alignment keys (comma and period)
+unalignmentkeys|noalignmentkeys||Disables the alignment keys
+ctrllock|||Binds Shiftlock to LeftControl
+unctrllock|||Re-binds Shiftlock to LeftShift
+listento||[player]|Listens to the area around a player. Can also eavesdrop with voice chat
+unlistento|||Disables listento
+jerk|||Makes you jork it
+guiscale||[number]|Changes the size of the GUI. [number] accepts decimals and whole numbers. Min is 0.4 and M
+muteallvoices|muteallvcs||Mutes voice chat for all players
+unmuteallvoices|unmuteallvcs||Unmutes voice chat for all players
+mutevc||[player]|Mutes the voice chat of a player
+unmutevc||[player]|Unmutes the voice chat of a player
+phonebook|call||Prompts the Roblox phonebook UI to let you call your friends. Needs voice chat enabled
+freezeunanchored|freezeua||Freezes unanchored parts
+thawunanchored|thawua,unfreezeunanchored,unfreezeua||Unfreezes unanchored parts
+tpunanchored|tpua||Teleports unanchored parts to a player
+autokeypress|keypress|[key] [down delay] [up delay]|Automatically presses a key with a set delay
+unautokeypress|noautokeypress,unkeypress,nokeypress||Stops autokeypress
+addplugin|plugin||Add a plugin via command
+removeplugin|deleteplugin||Remove a plugin via command
+reloadplugin||[name]|Reloads a plugin
+addallplugins|loadallplugins||Adds all available plugins from the workspace folder
+removecmd|deletecmd||Removes a command until the script is reloaded
+debug|||Infinite Yield command
+]==]):gmatch("[^\n]+") do
+				local n, al, args, desc = line:match("^([^|]*)|([^|]*)|([^|]*)|(.*)$")
+				if n then
+					local c = { name = n, usage = ";" .. n .. (args ~= "" and (" " .. args) or ""), desc = "IY: " .. desc, iy = true }
+					U.IYLIST[#U.IYLIST + 1] = c
+					U.IYMAP[n] = c
+					for a in al:gmatch("[^,]+") do U.IYMAP[a] = U.IYMAP[a] or c end
+				end
+			end
+			local iyQueue, iyLoading = {}, false
+			function U.iyLoad(cb)
+				if iyReady() then if cb then cb() end return end
+				if cb then iyQueue[#iyQueue + 1] = cb end
+				if iyLoading then return end
+				iyLoading = true
+				say2("Loading Infinite Yield...")
+				task.spawn(function()
+					local ok, err = pcall(function()
+						local src = game:HttpGet(IY_SRC)
+						local g = getgenv()
+						g.__rvIYQuiet = true
+						-- RV reads the chat itself: stop IY from running the same line a second time
+						src = src:gsub("function do_exec%(str, plr%)", "%0\n\tif getgenv().__rvIYQuiet then return end", 1)
+						src = src:gsub("IYMouse%.KeyDown:Connect%(function%(Key%)", "%0\n\tif getgenv().__rvIYQuiet then return end", 1)
+						src = src .. "\npcall(function() local g = getgenv() g.execCmd, g.addcmd, g.addcmdtext = execCmd, addcmd, addcmdtext end)\n"
+						local f, e = loadstring(src)
+						if not f then error(e) end
+						f()
+					end)
+					local t0 = os.clock()
+					while ok and not iyReady() and os.clock() - t0 < 25 do task.wait(0.3) end
+					iyLoading = false
+					if iyReady() then
+						pcall(iyG("execCmd"), "hideiy nonotify", player)
+						pcall(U.iyExpose)
+						say2("Infinite Yield ready")
+						for _, fn in ipairs(iyQueue) do pcall(fn) task.wait(0.1) end
+					else
+						say2("Infinite Yield failed: " .. tostring(err or "timeout"):sub(1, 60))
+					end
+					table.clear(iyQueue)
+				end)
+			end
 			function U.iyRun(name, parts)
-				if not iyReady() then return false end
-				local ok = pcall(iyG("execCmd"), name .. ((#parts > 0) and (" " .. table.concat(parts, " ")) or ""), player)
-				return ok
+				local known = U.IYMAP[name]
+				if not (known or iyReady()) then return false end
+				local line = name .. ((#parts > 0) and (" " .. table.concat(parts, " ")) or "")
+				U.iyLoad(function() iyG("execCmd")(line, player) end)
+				return true
 			end
 			local function iyExpose()
 				if not iyReady() then return end
@@ -104430,22 +105172,12 @@ end
 			end)
 			addCmd("iy", ";iy <command...>", "run an Infinite Yield command (auto load)", function(args)
 				local line = table.concat(args, " ")
-				if not iyReady() then
-					say2("Loading Infinite Yield...")
-					task.spawn(function()
-						local ok = pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))() end)
-						local t0 = os.clock()
-						while not iyReady() and os.clock() - t0 < 25 do task.wait(0.3) end
-						if iyReady() then
-							pcall(iyExpose)
-							say2("Infinite Yield ready")
-							if line ~= "" then pcall(iyG("execCmd"), line, player) end
-						else say2("Infinite Yield failed to load") end
-					end)
-					return
-				end
-				if line == "" then say2("IY ready. Usage: ;iy fly 50") return end
-				pcall(iyG("execCmd"), line, player)
+				U.iyLoad(function()
+					iyG("execCmd")(line ~= "" and line or "cmds", player)
+				end)
+			end)
+			addCmd("iycmds", ";iycmds", "open the full Infinite Yield command list (searchable)", function()
+				U.iyLoad(function() iyG("execCmd")("cmds", player) end)
 			end)
 			-- fallback: unknown command -> "unX" / "X off" / Infinite Yield
 			function U.scanCmds()
@@ -104504,6 +105236,7 @@ end
 			local p = subs["Commands"]
 			if p then
 				lab(p, "COMMANDS", 10, FONTK, DIM, nil, UDim2.new(1, 0, 0, 16)).LayoutOrder = 1
+				noteL(p, 2, "All " .. #(U.IYLIST or {}) .. " Infinite Yield commands work here too: type them like any command. ;iycmds shows the full list. If a name exists in both, RenVersal's runs (use ;iy name for IY's).", 40)
 				textRow(p, 2, "Command prefix  (; / ! . - ?)", tostring(state.cmdPrefix), ";", function(b)
 					local v = b.Text:gsub("[%w%s]", "")
 					if v == "" then v = ";" end
@@ -104740,7 +105473,7 @@ end
 		local sugg = mk("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.fromOffset(380, 0), BackgroundTransparency = 1 }, cmdBar)
 		mk("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, sugg)
 		-- every command once, best match first
-		function U.cmdFind(q)
+		function U.cmdFind(q, all)
 			q = tostring(q or ""):lower()
 			local found, seen = {}, {}
 			for _, c in ipairs(CMDS) do
@@ -104754,6 +105487,15 @@ end
 			table.sort(found, function(x, y) if x.rank ~= y.rank then return x.rank < y.rank end return x.c.name < y.c.name end)
 			local out = {}
 			for i, f in ipairs(found) do out[i] = f.c end
+			if q ~= "" or all then
+				for pass = 1, 2 do
+					for _, c in ipairs(U.IYLIST or {}) do
+						if not all and #out >= 12 then break end
+						local at = q == "" and 1 or c.name:find(q, 1, true)
+						if not CMDS[c.name] and ((pass == 1 and at == 1) or (pass == 2 and at and at > 1)) then out[#out + 1] = c end
+					end
+				end
+			end
 			return out
 		end
 		local sendCmd
@@ -104950,8 +105692,8 @@ end
 				tok += 1
 				local mine = tok
 				for _, c in ipairs(sc:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
-				local list = U.cmdFind((search.Text:gsub("^%s*;?", ""):gsub("%s+$", "")))
-				title.Text = "Commands (" .. #list .. " of " .. #U.cmdFind("") .. ")"
+				local list = U.cmdFind((search.Text:gsub("^%s*;?", ""):gsub("%s+$", "")), true)
+				title.Text = "Commands (" .. #list .. " of " .. #U.cmdFind("", true) .. ")"
 				-- built in small batches so a long list never freezes a frame
 				task.spawn(function()
 					for i, c in ipairs(list) do
