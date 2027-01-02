@@ -11,6 +11,28 @@ task.spawn(function()
 	rvMain.done = true
 end)
 
+-- runs the script exactly once: right after the intro, or the moment Skip is pressed
+local launched = false
+local function rvSay(text)
+	warn("[RV] " .. text)
+	pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "RenVersal", Text = text, Duration = 6 }) end)
+end
+local function runScript()
+	if launched then return end
+	launched = true
+	task.spawn(function()
+		if not rvMain.done then rvSay("Loading the script...") end
+		while not rvMain.done do task.wait(0.1) end
+		if rvMain.body then
+			local run, problem = loadstring(rvMain.body, "=RenVersal")
+			rvMain.body = nil
+			if run then run() else rvSay("Script error: " .. tostring(problem):sub(1, 100)) end
+		else
+			rvSay("Could not download the script: " .. tostring(rvMain.problem))
+		end
+	end)
+end
+
 do
 -- RenVersal intro: download card with progress, then the 30 s video
 local function rvIntro()
@@ -132,10 +154,18 @@ local function rvIntro()
 			if not agreed then return end
 			background = true
 			closePopup()
+			card.Visible = false
+			runScript()
 		end)
 	end
 	skip.Activated:Connect(function()
-		if downloading then askSkip() else stopped = true end
+		if downloading then
+			askSkip()
+		else
+			stopped = true
+			card.Visible = false
+			runScript()
+		end
 	end)
 
 	local born = os.clock()
@@ -308,13 +338,13 @@ local function rvIntro()
 			job.background = false
 			downloading = true
 			progress(job.received)
-			while not job.done and not background and env.__rvIntroRun == run do
+			while not job.done and not background and not stopped and env.__rvIntroRun == run do
 				progress(job.received)
 				task.wait(0.1)
 			end
 			downloading = false
 			if env.__rvIntroRun ~= run then background = true return nil end
-			if background then job.background = true return nil end
+			if background or stopped then job.background = true return nil end
 			closePopup()
 			if job.problem then return job.problem end
 			fps, count = job.fps, job.count
@@ -444,7 +474,7 @@ local function rvIntro()
 		if not stopped then pcall(writefile, DIR .. "/seen.txt", "1") end
 		if sound then pcall(function() sound:Destroy() end) end
 		stage:Destroy()
-		card.Visible = true
+		card.Visible = not stopped
 		return nil
 	end
 
@@ -466,7 +496,7 @@ local function rvIntro()
 	if not skipVideo then
 		local ok, problem = pcall(video)
 		for _, thing in ipairs(live) do pcall(function() thing:Destroy() end) end
-		card.Visible = true
+		card.Visible = not (stopped or background)
 		if not ok then problem = "Intro error: " .. tostring(problem) end
 		if problem and not stopped then note(problem, 4) end
 		env.__rvIntroPlayed = (ok and not problem and not background) or nil
@@ -480,16 +510,4 @@ if ok and ui then ui.close() elseif not ok then warn("[RV] intro: " .. tostring(
 end
 
 
-local function rvSay(text)
-	warn("[RV] " .. text)
-	pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "RenVersal", Text = text, Duration = 6 }) end)
-end
-if not rvMain.done then rvSay("Loading the script...") end
-while not rvMain.done do task.wait(0.1) end
-if rvMain.body then
-	local run, problem = loadstring(rvMain.body, "=RenVersal")
-	rvMain.body = nil
-	if run then run() else rvSay("Script error: " .. tostring(problem):sub(1, 100)) end
-else
-	rvSay("Could not download the script: " .. tostring(rvMain.problem))
-end
+runScript()
